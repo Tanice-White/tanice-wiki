@@ -1,0 +1,284 @@
+/* ==========================================================================
+   Obsidian Wiki — Clean GitBook-inspired Knowledge Base Theme
+   ========================================================================== */
+
+:root {
+  --vp-font-family-base: 'Inter', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+  --vp-font-family-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, monospace;
+
+  /* Light Mode (Clean Alabaster) */
+  --vp-c-bg: #FFFFFF;
+  --vp-c-bg-alt: #F7F7F8;
+  --vp-c-bg-elv: #FFFFFF;
+  --vp-c-bg-soft: #F3F4F6;
+
+  --vp-c-text-1: #181B24;
+  --vp-c-text-2: #4B5563;
+  --vp-c-text-3: #6B7280;
+
+  --vp-c-divider: rgba(15, 23, 42, 0.09);
+  --vp-c-border: rgba(15, 23, 42, 0.12);
+  --vp-c-gutter: rgba(15, 23, 42, 0.07);
+
+  --vp-c-brand-1: #B86E14;
+  --vp-c-brand-2: #9C5A0B;
+  --vp-c-brand-3: #D48823;
+  --vp-c-brand-soft: rgba(184, 110, 20, 0.10);
+
+  --forge-cyan: #0284C7;
+  --forge-cyan-soft: rgba(2, 132, 199, 0.10);
+  --forge-surface: #FFFFFF;
+  --forge-surface-hover: #F8FAFC;
+  --vp-code-block-bg: #F6F8FA;
+  --vp-code-tab-bg: #EEF1F5;
+  --vp-code-tab-divider: rgba(15, 23, 42, 0.08);
+}
+
+.dark {
+  /* Dark Mode (Clean Obsidian GitBook) */
+  --vp-c-bg: #0B0D13;
+  --vp-c-bg-alt: #0E1119;
+  --vp-c-bg-elv: #131722;
+  --vp-c-bg-soft: #151A27;
+
+  --vp-c-text-1: #E8EDF5;
+  --vp-c-text-2: #9CA6BA;
+  --vp-c-text-3: #6B758A;
+
+  --vp-c-divider: rgba(255, 255, 255, 0.08);
+  --vp-c-border: rgba(255, 255, 255, 0.10);
+  --vp-c-gutter: rgba(255, 255, 255, 0.06);
+
+  --vp-c-brand-1: #E6A953;
+  --vp-c-brand-2: #F2BE73;
+  --vp-c-brand-3: #C98A32;
+  --vp-c-brand-soft: rgba(230, 169, 83, 0.12);
+
+  --forge-cyan: #38BDF8;
+  --forge-cyan-soft: rgba(56, 189, 248, 0.12);
+  --forge-surface: #111520;
+  --forge-surface-hover: #171C2B;
+
+  --vp-code-block-bg: #111520;
+  --vp-code-tab-bg: #0E121B;
+  --vp-code-tab-divider: rgba(255, 255, 255, 0.07);
+  --vp-code-copy-code-bg: #1A2030;
+  --vp-code-copy-code-hover-bg: #232B40;
+
+  --vp-custom-block-tip-bg: rgba(230, 169, 83, 0.06);
+  --vp-custom-block-tip-border: rgba(230, 169, 83, 0.30);
+  --vp-custom-block-tip-text: #E2D9C8;
+  --vp-custom-block-tip-title: #E6A953;
+  --vp-custom-block-info-bg: rgba(56, 189, 248, 0.06);
+  --vp-custom-block-info-border: rgba(56, 189, 248, 0.28);
+  --vp-custom-block-warning-bg: rgba(245, 158, 11, 0.07);
+  --vp-custom-block-warning-border: rgba(245, 158, 11, 0.32);
+}
+
+/* Navbar: kill 3-dots extra flyout, pin Day/Night toggle to far top-right */
+.VPNavBar {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.dark .VPNavBar:not(.home.top) {
+  background-color: rgba(11, 13, 19, 0.86) !important;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+.VPNavBarTitle .title {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.VPNavBar .VPNavBarExtra,
+.VPNavBar .extra {
+  display: none !important;
+}
+.VPNavBar .content-body .search {
+  order: 0 !important;
+}
+.VPNavBar .VPNavBarAppearance,
+.VPNavBar .content-body .appearance {
+  display: flex !important;
+  align-items: center !important;
+  order: 10 !important;
+  margin-left: 2px !important;
+}
+.VPNavBar .content-body .appearance::before {
+  display: none !important;
+}
+.VPNavBar .content-body .hamburger {
+  order: 11 !important;
+}
+
+.DocSearch-Button {
+  border-radius: 8px !important;
+  border: 1px solid var(--vp-c-border) !important;
+  background: var(--forge-surface) !important;
+}
+.DocSearch-Button:hover {
+  border-color: var(--vp-c-brand-1) !important;
+}
+
+/* Clean GitBook-like Sidebar */
+.VPSidebar {
+  border-right: 1px solid var(--vp-c-divider) !important;
+}
+.VPSidebarItem.level-0 > .item > .text {
+  font-size: 11.5px !important;
+  letter-spacing: 0.05em;
+  color: var(--vp-c-text-3) !important;
+  font-weight: 700 !important;
+}
+.VPSidebarItem.level-1 > .item > .link {
+  border-radius: 6px;
+  padding: 5px 10px !important;
+  margin: 1px -10px;
+}
+.VPSidebarItem.level-1 > .item > .link:hover {
+  background-color: var(--vp-c-bg-soft);
+}
+.VPSidebarItem.is-active > .item > .link,
+[data-active-plugin='crucible'] .VPSidebarItem a[href='/plugins/crucible'],
+[data-active-plugin='impulse'] .VPSidebarItem a[href='/plugins/impulse'],
+[data-active-plugin='craftrite'] .VPSidebarItem a[href='/plugins/craftrite'],
+[data-active-plugin='mythattr'] .VPSidebarItem a[href='/plugins/mythattr'] {
+  background-color: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1) !important;
+  font-weight: 600;
+}
+[data-active-plugin='crucible'] .VPSidebarItem a[href='/plugins/crucible'] .text,
+[data-active-plugin='impulse'] .VPSidebarItem a[href='/plugins/impulse'] .text,
+[data-active-plugin='craftrite'] .VPSidebarItem a[href='/plugins/craftrite'] .text,
+[data-active-plugin='mythattr'] .VPSidebarItem a[href='/plugins/mythattr'] .text {
+  color: var(--vp-c-brand-1) !important;
+  font-weight: 600;
+}
+
+/* Pure, effortless GitBook Wiki typography */
+.vp-doc {
+  font-size: 15px;
+  line-height: 1.78;
+}
+.vp-doc h1 {
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin-bottom: 12px;
+}
+.vp-doc h2 {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin-top: 38px;
+  padding-top: 20px;
+  border-top: 1px solid var(--vp-c-divider);
+}
+.vp-doc h3 {
+  font-size: 16.5px;
+  font-weight: 650;
+  margin-top: 26px;
+}
+.vp-doc p {
+  margin: 12px 0;
+  color: var(--vp-c-text-1);
+}
+.vp-doc blockquote {
+  border-left: 3px solid var(--vp-c-brand-1);
+  color: var(--vp-c-text-2);
+  background: var(--vp-c-bg-alt);
+  padding: 10px 16px;
+  border-radius: 0 8px 8px 0;
+  margin: 14px 0;
+}
+.vp-doc blockquote p {
+  margin: 0;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+}
+
+.vp-doc :not(pre) > code {
+  font-size: 0.87em;
+  padding: 1.5px 5.5px;
+  border-radius: 5px;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-brand-1);
+}
+
+/* Crisp Code Blocks */
+.vp-doc div[class*='language-'] {
+  border-radius: 9px !important;
+  border: 1px solid var(--vp-c-border);
+  margin: 14px 0 !important;
+}
+.vp-doc div[class*='language-'] code {
+  font-size: 13.2px;
+  line-height: 1.66;
+}
+.vp-doc .vp-code-group .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  overflow-x: visible;
+  border-top-left-radius: 9px;
+  border-top-right-radius: 9px;
+  border: 1px solid var(--vp-c-border);
+  border-bottom: none;
+  padding-left: 8px;
+}
+.vp-doc .vp-code-group div[class*='language-'] {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  margin-top: 0 !important;
+}
+
+/* Clean Wiki Lookup Tables */
+.vp-doc table {
+  display: table;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 9px;
+  overflow: hidden;
+  margin: 14px 0 20px;
+  font-size: 13.8px;
+  line-height: 1.62;
+}
+.vp-doc tr {
+  background-color: transparent !important;
+  border-top: none !important;
+}
+.vp-doc th {
+  background: var(--vp-c-bg-soft) !important;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--vp-c-text-2);
+  border: none !important;
+  border-bottom: 1px solid var(--vp-c-border) !important;
+  padding: 8px 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+.vp-doc td {
+  border: none !important;
+  border-bottom: 1px solid var(--vp-c-divider) !important;
+  padding: 8px 13px;
+  vertical-align: top;
+}
+.vp-doc tbody tr:last-child td {
+  border-bottom: none !important;
+}
+.vp-doc tbody tr:hover td {
+  background: var(--forge-surface-hover);
+}
+.vp-doc td:first-child {
+  word-break: break-word;
+}
+
+.vp-doc .custom-block {
+  border-radius: 9px;
+  padding: 13px 16px;
+}
+
+.VPPage .VPContent {
+  padding-top: var(--vp-nav-height);
+}

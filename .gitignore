@@ -1,0 +1,7 @@
+node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+WIKI_BASELINE.json
+scripts/
+.DS_Store
+*.log

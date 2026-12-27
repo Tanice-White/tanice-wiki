@@ -1,0 +1,198 @@
+---
+title: 攻击形态与模板
+prev:
+  text: 技能与按键
+  link: /plugins/impulse
+next:
+  text: 召唤与剑阵
+  link: /plugins/impulse-summon
+---
+
+# 攻击形态与模板
+
+写好技能的冷却和按键方式后，用 `delivery:`（单段攻击）或 `deliveries:`（多段连击）来决定这招怎么打中敌人——是近战扇形挥砍、穿透激光、会弹跳回旋的飞刀、带预警的地板法阵，还是持续连线。
+
+## 五种常见攻击形态
+
+### 1. 扇形挥砍（`SECTOR`）
+
+最常用的近战形态，检测角色正前方一定距离和角度内的敌人：
+
+```yaml
+delivery:
+  shape: SECTOR
+  range: 4.5
+  angle: 110
+  impact:
+    formula: "attacker.attack * 1.25"
+    tags: [damage.physical.melee]
+```
+
+### 2. 穿透射线（`RAY`）
+
+沿准星瞬间打出一条直线判定，适合狙击、剑气激光和长枪穿刺：
+
+```yaml
+delivery:
+  shape: RAY
+  range: 18.0
+  radius: 0.6
+  pierce: 3
+  impact:
+    formula: "attacker.spell_power * 1.4"
+    tags: [damage.magic]
+```
+
+### 3. 飞行弹道（`PROJECTILE`）
+
+不仅能做普通火球和箭矢，加上 `flight:` 还能做出弹跳飞刃、插地飞斧、回旋镖、扇形齐射和自动追踪弹：
+
+```yaml
+delivery:
+  shape: PROJECTILE
+  speed: 1.6
+  range: 24.0
+  radius: 0.45
+  flight:
+    bounces: 2
+    homing: { turn_rate: 0.15, range: 12.0 }
+    volley: { count: 3, spread: 18 }
+  impact:
+    formula: "attacker.attack"
+    tags: [damage.physical.projectile]
+```
+
+`flight:` 常用玩法选项：
+
+| 选项 | 效果 |
+| --- | --- |
+| `bounces` | 撞到墙或地面后最多弹跳几次 |
+| `embed-ticks` | 命中方块后插在表面停留多久（tick） |
+| `attach` / `bone` | 打中敌人后插在对方身上（或指定部位） |
+| `return-ticks` | 飞出去之后隔多久自动折返飞回手里（回旋武器） |
+| `pickup-ticks` / `pickup-radius` | 落地后允许玩家走过去捡回的时间和范围 |
+| `end-speed` / `drain` | 飞行后段减速或命中后衰减参数 |
+| `volley` / `homing` | 一次多发齐射的散射角度，以及自动追踪转向速度 |
+
+如需让齐射出的多枚投射物沿不同平面和弯曲幅度弧线折返，可在投射技能中配置 `ARC_RETURN` 路径：
+
+```yaml
+path: { type: ARC_RETURN, smooth: true, planes: [0, 30], bends: [1, 2, 3] }
+```
+
+同一投递段内齐射多枚时，`planes`（平面角）与 `bends`（弯曲幅度）会各自循环取值（每个列表最多 64 项）；例如前四枚依次取 `(0, 1)`、`(30, 2)`、`(0, 3)`、`(30, 1)`，单发时始终取第一组。
+
+### 4. 预警法阵与持续区域（`impulse:zone`）
+
+适合做 Boss 地板红圈、冰霜新星、持续毒雾或贴身旋风，支持 `circle`（圆）、`sector`（扇形）、`ring`（圆环）、`rectangle`（矩形）4 种形状：
+
+```yaml
+delivery:
+  shape: "impulse:zone"
+  geometry: circle
+  radius: 5.0
+  anchor: fixed
+  offset: { forward: 4.0, up: 0.0 }
+  telegraph-ticks: 20
+  active-ticks: 60
+  interval-ticks: 15
+  impact:
+    formula: "attacker.frost_power * 0.8"
+    tags: [damage.magic]
+```
+
+- `telegraph-ticks`：预警时间，这段时间只出预警表现，不会造成伤害，给玩家留出躲避空间。
+- `active-ticks` 与 `interval-ticks`：法阵总共持续多久、每隔多少 tick 造成一次伤害。
+- `anchor`：`fixed` 固定在施法落点不动；`follow` 跟着施法者一起移动。
+- **与 Parallax 区域特效对齐（`cue.delivery.transform`）**：
+  - `AUTO`（默认）：把作品原点放在区域中心，自动套用偏移与尺寸缩放（适合单位半径/单位长宽的通用贴花与法阵作品）；
+  - `AUTHORED`：适合在 Studio 中已经按真实方块尺寸和前伸距离画好的专属区域作品，作品原点位于施法者脚下、局部 `+Z` 朝前，不再自动缩放（仅适用于区域）。
+  - 近战扇形开启 `follow-pitch: true` 时作品局部 `+Z` 沿准星俯仰角对齐；投射物主体应留在作品原点，避免叠加额外前向位移。
+
+### 5. 引导锁链（`impulse:tether`）
+
+在自己和目标之间拉出一条持续生效的连接线，适合灵魂吸取、闪电链和牵引类技能：
+
+```yaml
+delivery:
+  shape: "impulse:tether"
+  range: 12.0
+  radius: 0.8
+  end-parameter: target
+  impact:
+    formula: "attacker.spell_power * 0.5"
+    tags: [damage.magic]
+```
+
+## 命中后出伤与附带效果（`impact` & `contact`）
+
+每种攻击形态都在 `impact:` 里写伤害公式、伤害标签、击退力度以及命中触发效果；弹道撞到方块时则走 `contact:`：
+
+```yaml
+impact:
+  formula: "attacker.attack * 1.3"
+  tags: [damage.physical.melee]
+  knockback: 0.4
+  rules:
+    - trigger: hit
+      target: hit
+      buff: { id: frostbite, stacks: 1, duration: 80 }
+contact:
+  on_block: STOP
+  cue: "citadel:ice_shatter"
+```
+
+## 一招里组合多段攻击（`deliveries:`）
+
+想做「先横扫一刀，0.6 秒后在落点炸开一个冰环」，把 `delivery:` 换成列表 `deliveries:` 并写上各自延迟即可：
+
+```yaml
+combo_finisher:
+  gate: { cooldown: 30 }
+  drive: { mode: ONCE }
+  deliveries:
+    - delay: 0
+      shape: SECTOR
+      range: 4.0
+      angle: 120
+      impact: { formula: "attacker.attack", tags: [damage.physical.melee] }
+    - delay: 12
+      shape: "impulse:zone"
+      geometry: circle
+      radius: 4.5
+      telegraph-ticks: 10
+      active-ticks: 1
+      impact: { formula: "attacker.attack * 1.6", tags: [damage.magic] }
+```
+
+## 把常用招式抽成可复用模板（`plugins/Impulse/attacks/*.yml`）
+
+如果服务器里有十几把武器的招式都是「向前迈一步 + 扇形横扫」，只是攻击距离和倍率不同，可以把公用骨架放进 `plugins/Impulse/attacks/cleave_template.yml`，用 `@参数名` 留出空位：
+
+```yaml
+cleave_template:
+  parameters:
+    reach: 4.0
+    mult: 1.0
+  step:
+    forward: 0.6
+  shape: SECTOR
+  range: "@reach"
+  angle: 100
+  impact:
+    formula: "attacker.attack * @mult"
+    tags: [damage.physical.melee]
+```
+
+具体技能里直接引用这个模板，只需要填上不一样的数字就行：
+
+```yaml
+heavy_cleave:
+  gate: { cooldown: 20 }
+  drive: { mode: ONCE }
+  delivery:
+    attack: cleave_template
+    with:
+      reach: 5.2
+      mult: 1.45
+```

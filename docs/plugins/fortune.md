@@ -1,0 +1,110 @@
+---
+title: 奖池、保底与掉落
+prev:
+  text: CraftRite · 原版合成扩展
+  link: /plugins/craftrite-vanilla
+next:
+  text: 事件结算与预算
+  link: /plugins/fortune-events
+---
+
+# 奖池、保底与掉落
+
+Fortune 用来管理服务器里的**奖池抽奖、保底计数、原版掉落改写以及世界事件战利品结算**。首次启动只在 `plugins/Fortune/` 下建立配置目录，没有配置的来源保持原版行为。
+
+`pools/`、`rewards/`、`draws/`、`distributions/` 和 `sources/` 均支持任意子目录递归读取 YAML。你可以在同一文件中写多个顶层分组，也可以在对应目录里用顶层 `id` 定义单个对象；对象之间均使用显式 ID 引用。
+
+## 五类配置块速查
+
+| 配置块 | 作用与核心字段 |
+| --- | --- |
+| `rewards` | 定义单个奖品：`provider`（`vanilla` / `crucible` / `economy`）、`item`（物品键、Crucible 模板或货币 `default`）、`amount`（正整数或结果为正整数的公式） |
+| `pools` | 定义奖池：`select: weighted` 按 `weight` 加权抽取、`independent` 按各自 `chance` 独立判定、`all` 取全部命中项；加权池可选 `replacement: false` 做不放回抽取 |
+| `entries` | 奖池候选项：`reward`、`pool` 或 `empty: true` 三选一，可用 `when` 条件筛选及 `rolls` 重复执行（概率范围 `0..1`，禁止循环引用） |
+| `draws` | 玩家手动抽取入口：指定 `pool`、`count-options`（允许的单次抽数）、`delivery`（发放途径）与整单 `costs`（按次计费时将数量写成 `count` 或含 `count` 的表达式） |
+| `delivery` | 发放方式：`inventory`（在线直入背包）、`parcel`（交由 [Parcel](/plugins/parcel) 暂存）、`world`（落于世界坐标）、`economy`（发放货币）、`result`（仅返回结果供外部接管） |
+
+::: tip 什么时候选 `delivery: parcel`？
+`inventory` 要求玩家在线，原版物品在背包满时可能无法完整入包；面向离线发奖、批量多抽、独立装备或无法保证背包空位的场景，推荐明确配置 `delivery: parcel`。预览命令 `/fortune preview` 只展示静态可确定的信息，不会消耗材料或推进计数。
+:::
+
+## 做出带保底计数的奖池（`draws/*.yml`）
+
+下面示例每抽消耗 1 张原版纸，支持单抽或五连抽；连续 4 次未抽到面包时，第 5 抽自动切到保证池，结果统一发往 Parcel 暂存箱：
+
+```yaml
+rewards:
+  demo:wheat: { provider: vanilla, item: "minecraft:wheat" }
+  demo:bread: { provider: vanilla, item: "minecraft:bread" }
+
+pools:
+  demo:standard:
+    entries:
+      - { reward: "demo:wheat", weight: 3 }
+      - { reward: "demo:bread", weight: 1 }
+  demo:guarantee:
+    entries:
+      - { reward: "demo:bread" }
+
+draws:
+  demo:counter:
+    pool: "demo:standard"
+    count-options: [1, 5]
+    delivery: parcel
+    costs:
+      - { provider: vanilla, item: "minecraft:paper", amount: count }
+    counter-key: demo_counter
+    before:
+      - { when: "misses >= 4", pool: "demo:guarantee" }
+    after:
+      - { when: "result.demo_bread > 0", set: { misses: 0 } }
+      - { when: "result.demo_bread == 0", add: { misses: 1 } }
+```
+
+- 多个抽取入口填同一个 `counter-key` 时共用同一组个人计数。
+- 多连抽逐次执行：`before` 按从上到下首个命中的条件切换本次奖池，`after` 根据本次产出结果通过 `set` 或 `add` 更新计数；结果变量名将奖品 ID 中的冒号替换为下划线（如 `demo:bread` → `result.demo_bread`）。
+- 玩家需要 `fortune.use` 与对应入口权限 `fortune.draw.<入口>`（冒号转为 `.`，原 `.` 与 `/` 分别转为 `~d` 与 `~s`，如 `demo:counter` 对应 `fortune.draw.demo.counter`）。
+
+## 抽取条件、界面与 3D 特效
+
+在手动抽取入口或奖池候选项的 `when` 中，可使用以下在线玩家与环境条件（布尔值以 `0` / `1` 表示）：
+
+| 条件来源 | 可用变量 |
+| --- | --- |
+| 权限 | `permission.<权限节点>` |
+| [Tenon](/plugins/tenon) 环境与玩家 | `tenon.self.level`、`tenon.self.sneaking`、`tenon.self.sprinting`、`tenon.self.in_water`、`tenon.self.submerged`、`tenon.world.time`、`tenon.world.raining`、`tenon.world.thundering` |
+| [Charter](/plugins/charter) 成就与资格 | `charter.has.<资格名>`、`charter.completed`、`charter.points`（需 Charter 与玩家档案已就绪；在线玩家条件不适用于离线事件结算） |
+
+- **2D 抽取界面**：将 Fortune 随包的 Visor 界面模板合并进 `plugins/Visor/styles/` 后，在抽取入口中设置 `screen: fortune:draw`，玩家执行 `/fortune open <入口>` 即可打开图形界面；未安装客户端 Mod 时自动使用文字命令。
+- **3D 抽取表现**：在入口中填写 `effect: <Parallax 特效 ID>` 即可在抽取时播放配套 3D 特效。关闭界面或跳过动画不会撤销已提交的抽取订单。
+
+## 改写原版生物、方块、钓鱼与宝箱掉落（`sources/*.yml`）
+
+将原版来源规则放在 `plugins/Fortune/sources/` 下，可对刷怪、挖矿、钓鱼或地牢宝箱执行追加（`append`）、替换（`replace`）或屏蔽（`suppress`）。每个来源类型与目标匹配键只允许一条规则：
+
+```yaml
+rewards:
+  demo:extra: { provider: vanilla, item: "minecraft:paper", amount: 1 }
+pools:
+  demo:extra:
+    select: weighted
+    entries:
+      - { reward: "demo:extra", weight: 1 }
+sources:
+  demo:extra:
+    provider: mob
+    match: "minecraft:pig"
+    mode: append
+    pool: "demo:extra"
+```
+
+| `provider` | `match` 示例 | 生效范围 |
+| --- | --- | --- |
+| `mob` | `minecraft:pig` | 非玩家生物死亡掉落（保留原版经验） |
+| `block` | `minecraft:dirt` | 玩家破坏方块产生掉落时（精准采集自动跳过） |
+| `fishing` | `minecraft:cod` | 玩家钓起物品时 |
+| `loot` | `minecraft:chests/simple_dungeon` | 容器首次生成原版战利品表时 |
+
+- **过滤与保护**：可选 `filter` 指定要匹配的原掉落物品键，可选 `permission` 要求触发玩家拥有权限。`replace` 与 `suppress` 会自动跳过带自定义物品数据的物品；`suppress` 无需填写奖池；方块与钓鱼的替换结果限 1 组。
+- **追加到暂存箱**：仅在 `mode: append` 时，可将 `pool` 替换为 `draw`，指向一个允许单抽、无费用且 `delivery: parcel` 的入口（该入口须由可识别玩家触发，且不能再用 `/fortune draw` 手动调用）。
+- **原版掉落可用变量**：可在公式与条件中使用 `drop.amount`、`tool.fortune`、`tool.looting`、`tool.luck`、`world.time`、`world.raining`、`world.thundering` 以及位置坐标 `x`、`y`、`z`。

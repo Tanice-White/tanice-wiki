@@ -1,0 +1,121 @@
+---
+title: 伤害与原版接管
+prev:
+  text: Buff 效果
+  link: /plugins/mythattr-buffs
+next:
+  text: Charter · 成就与资格
+  link: /plugins/charter
+---
+
+# 伤害与原版接管
+
+在生态分工中，**原版药水/装备/附魔到统一属性的映射、药水接管与实体排除**由 `MythAttr` 负责，而**玩家近战输入公式、分类型与混合伤害结算、原版战斗附魔与区域保护策略**统一归口在 `plugins/Impulse/damage.yml`。
+
+## 让药水、装备和附魔提供属性（`MythAttr/vanilla.yml`） {#让药水-装备和附魔提供属性-mythattr-vanilla-yml}
+
+在 `plugins/MythAttr/vanilla.yml` 的 `mappings:` 下，可以把原版药水、原版武器/护甲与原版附魔直接映射到 `stats.yml` 中注册好的统一属性（`level * 系数` 按当前药水等级或附魔等级计算，系数可为负）：
+
+```yaml
+mappings:
+  exclude_material_if: ['crucible:id']
+  potions:
+    minecraft:strength: { modifiers: { attack: 'level * 3' } }
+    minecraft:weakness: { modifiers: { attack: 'level * -4' } }
+    minecraft:resistance: { modifiers: { damage_reduction: 'level * 0.2' } }
+    minecraft:fire_resistance: { modifiers: { fire_resist: 1 } }
+  equipment:
+    minecraft:iron_sword: { slots: [main_hand], modifiers: { attack: 5 } }
+    minecraft:diamond_chestplate: { slots: [chest], modifiers: { defense: 8 } }
+  enchantments:
+    minecraft:sharpness: { slots: [main_hand], modifiers: { attack: 'level * 1' } }
+    minecraft:protection: { slots: [head, chest, legs, feet], modifiers: { protection: 'level * 0.04' } }
+```
+
+- `exclude_material_if: ['crucible:id']`：遇到带指定数据键的物品时跳过原版底材加成，防止 [Crucible](/plugins/crucible) 自定义武器既加模板属性又重复叠原版铁剑/钻剑攻击；符合槽位的锋利、保护等附魔以及当前药水仍正常计入。
+- `equipment` 与 `enchantments` 须填 `slots`（`main_hand`、`off_hand`、`head`、`chest`、`legs`、`feet`）；多件装备自动叠加。
+- 药水映射读取实体当前有效药水状态，到期或喝牛奶后自动撤销。换装或获得药水后，投射物与召唤物发射时会锁定发射瞬间的攻击者属性，飞行途中换装或效果结束不会改写已发出的那一击。
+
+## 拦截、缩放或转译原版药水（`MythAttr/vanilla.yml`）
+
+不想让原版力量药水或剧毒破坏 RPG 数值平衡时，可在 `plugins/MythAttr/vanilla.yml` 的 `potions.rules` 中逐个放行、禁用、缩放，或转译为 MythAttr 自定义 Buff：
+
+```yaml
+potions:
+  disable-all: false
+  strip-denied-on-join: true
+  rules:
+    minecraft:strength:
+      action: TRANSLATE
+      buff: battle_focus
+      stacks-per-level: 1
+    minecraft:poison:
+      action: MODIFY
+      duration-multiplier: 0.5
+      max-amplifier: 1
+    minecraft:invisibility: DENY
+```
+
+| `action` 选项 | 效果 |
+| --- | --- |
+| `ALLOW` | 保持原版效果不变 |
+| `DENY` | 直接拦截，饮用或溅射不生效（配合 `strip-denied-on-join: true` 进服自动清理残留） |
+| `MODIFY` | 保留原版药水，但按 `duration-multiplier` 与 `max-amplifier` 缩减时长与等级上限 |
+| `TRANSLATE` | 拦截原版药水，按 `stacks-per-level` 转换为指定的 MythAttr 自定义 Buff |
+
+## 单一伤害与分类型混合伤害（`Impulse/damage.yml`）
+
+安装 [Impulse](/plugins/impulse) 后，默认规则为 `default_rule: impulse:configured`，由 `plugins/Impulse/damage.yml` 统一处理玩家近战输入、各类伤害公式、暴击、抗性与公共减伤：
+
+```yaml
+default_rule: impulse:configured
+player_melee: 'attacker.attack * (0.2 + 0.8 * cooldown * cooldown)'
+
+damage_types:
+  physical:
+    formula: 'damage * 100 / (100 + max(0, target.defense * (1 - clamp(attacker.armor_pen_pct, 0, 1)) - attacker.armor_pen_flat))'
+  fire:
+    formula: 'damage'
+    resistance: 'damage * (1 - clamp(target.fire_resist, 0, 1))'
+    crit: false
+  holy:
+    formula: 'damage + attacker.attack'
+    crit: false
+  true_damage:
+    formula: 'damage'
+    crit: false
+    apply_final: false
+
+mixtures:
+  flame_blade:
+    physical: 'damage * 0.6'
+    fire: 'damage * 0.4'
+
+final_formula: 'damage * (1 - clamp(target.damage_reduction, 0, 1)) * (1 - clamp(target.protection, 0, 0.8))'
+```
+
+- **玩家普攻接管（`player_melee`）**：玩家直接近战攻击时，按攻击冷却进度 `cooldown`（`0..1`）和攻击者属性计算输入（满冷却默认读取 `attacker.attack`）；原版跳劈触发时使用一次配置暴击倍率。若希望完全退回原版数值减免，可移除 `player_melee` 并改设 `default_rule: impulse:raw`。
+- **分类型伤害（`damage_types`）**：内置 `physical`、`physical.projectile`、`magic`、`fire`、`explosion`、`fall`、`true_damage`、`void` 与 `default`（兜底未匹配标签）。标签按点号分段选取最具体匹配（例如 `damage.physical.melee` 匹配 `physical`）。
+- **混合伤害（`mixtures`）**：将一击按自定义比例或公式拆成 2–32 种分量（如 `flame_blade` 60% 物理 + 40% 火焰），分别通过各自的防御与抗性后合并，**全击只结算一次暴击判定、护盾吸收、扣血与命中事件**。技能 `impact.tags` 填 `[damage.flame_blade]` 即可调用，并用 `/impulse damage sim me 100 tags damage.flame_blade` 随时试算。
+- **公共末段减伤（`final_formula`）**：对参与合并的各分量之和执行一次；设 `apply_final: false` 的类型（如默认 `true_damage` 与 `void`）跳过公共减伤，仍检查免疫与护盾吸收。
+- 仅接触不造成伤害或击杀的效果，可在 Impulse 技能投递段设置 `impact.operation: contact`。
+
+## 排除展示 NPC 与选择存档字段（`MythAttr/config.yml`）
+
+`plugins/MythAttr/config.yml` 控制哪些实体不纳入 RPG 属性管辖、哪些角色自有数值需要保存，以及推送给 Visor 的资源映射：
+
+```yaml
+control:
+  exclude-tags: [display_npc]
+  velocity: false
+
+storage:
+  enabled: true
+  interval_ticks: 1200
+  base_stats: [strength]
+  resources: [mana]
+```
+
+- `control.exclude-tags`：给展示型 NPC 生物打上对应计分板标签，即可让 MythAttr 与 Impulse 跳过它（盔甲架默认已排除）。
+- `storage`：只保存玩家自己的基础属性与自定义资源；**不要把生命资源、`food`、`saturation` 或 `air` 写进 `storage.resources`**，这些由原版存档负责。装备与饰品属性由 Crucible 在玩家进服就绪后自动重新生效。
+- `storage.enabled: true` 且 Tenon 已启用统一存档时，玩家数值自动存入 Tenon 的 `mythattr` 命名空间并支持群组跨服同步。
