@@ -112,7 +112,7 @@ plugins/
 └── Parallax/
     ├── config.yml                 # 特效可见距离与同屏数量上限
     ├── placements.yml             # 场景常驻 3D 特效摆放
-    └── effects/*.paxe             # 从 Studio 导出的 3D 特效文件（资源包同步放一份）
+    └── effects/*.paxe             # 从 Studio 导出的 3D 特效文件（由 Paper 预热传输）
 ```
 
 ## 改完配置怎么生效？不生效怎么查？

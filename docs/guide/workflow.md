@@ -113,7 +113,7 @@ achievements:
 在桌面软件 `Parallax Studio` 里做好冰霜刀光 `citadel:frost_slash` 并导出：
 
 1. 把导出的 `.paxe` 文件放进服务端 `plugins/Parallax/effects/`。
-2. 把导出的资源包合并进服务器资源包供客户端加载。
+2. 将贴图、索引和着色器合并到客户端资源包。`.paxe` 由 Paper 传输，常用公开作品可加入 [预热名单](/plugins/parallax#公开作品预热)。
 3. 重载 Parallax 后，在技能里填 `start: "citadel:frost_slash"`，挥剑时附近装了客户端 Mod 的玩家即可看到 3D 刀光。
 
 ## 第 6 步：绑上 `R` 键并写出斩击技能（Impulse）

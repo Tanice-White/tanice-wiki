@@ -109,6 +109,8 @@ delivery:
   - `AUTHORED`：适合在 Studio 中已经按真实方块尺寸和前伸距离画好的专属区域作品，作品原点位于施法者脚下、局部 `+Z` 朝前，不再自动缩放（仅适用于区域）。
   - 近战扇形开启 `follow-pitch: true` 时作品局部 `+Z` 沿准星俯仰角对齐；投射物主体应留在作品原点，避免叠加额外前向位移。
 
+<WikiShot name="sanctum" caption="DawnSanctum 的 Studio 预览。用最外圈符文对齐技能半径，伤害判定仍由 Impulse 的区域配置决定。" />
+
 ### 5. 引导锁链（`impulse:tether`）
 
 在自己和目标之间拉出一条持续生效的连接线，适合灵魂吸取、闪电链和牵引类技能：

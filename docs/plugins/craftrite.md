@@ -12,6 +12,8 @@ next:
 
 CraftRite 用来做服务器里的**多方块/实体祭坛仪式**、**自定义矩阵工坊**以及**原版工作站自定义配方**。配置文件分别放入 `plugins/CraftRite/` 的 `structures/`、`stations/`、`recipes/` 目录（均支持任意子文件夹递归加载 `.yml` / `.yaml`）。**首次启动空目录默认不启用示例玩法**，可按需从 Studio 导出或从默认模板目录挑选参考。
 
+<WikiShot name="altar" caption="星辉祭坛的 Studio 预览。四角高柱用紫水晶封顶，沿地面金色斜线向内就能找到附魔台核心。" />
+
 ## 搭出并采集第一座祭坛结构
 
 你可以直接在游戏里搭好建筑后，对准核心方块执行 `/crt structure capture <结构ID> [半径]`（半径 `1..8`，不会覆盖已有结构）快速采集蓝图，或者在 [Parallax Studio 的 CraftRite 工作台](/plugins/parallax-workbenches#craftrite-仪式与配方工作台) 里用 3D 原版方块视口搭建并导出，也可以手写 `structures/*.yml`。玩家不管朝东西南北哪个方向搭建，插件都会自动识别四向旋转：

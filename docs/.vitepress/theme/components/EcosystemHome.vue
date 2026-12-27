@@ -58,6 +58,9 @@ function relationTag(node: PluginNode): string | null {
 <template>
   <div class="wiki-home">
     <section class="hero">
+      <div class="sky">
+        <img :src="withBase('/frostmoon-cover.png')" alt="霜月圣殿封面插画" fetchpriority="high">
+      </div>
       <div class="badge">Paper 26.2 · Java 25</div>
       <h1>Tanice RPG 插件生态 Wiki</h1>
       <p class="subtitle">
@@ -105,29 +108,55 @@ function relationTag(node: PluginNode): string | null {
 .wiki-home {
   max-width: 1080px;
   margin: 0 auto;
-  padding: 52px 24px 80px;
+  padding: 32px 24px 80px;
+  container-type: inline-size;
 }
 
 .hero {
-  text-align: center;
-  max-width: 680px;
-  margin: 0 auto 52px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 40px;
+  padding: 54px 36px;
+  min-height: 33.333cqw;
+  border-radius: 16px;
+  background: #0b0d13;
+  --vp-c-text-1: #fff;
+  --vp-c-text-2: #e4e6ef;
+  --vp-c-brand-1: #ffd394;
+  --vp-c-brand-2: #ffe4ba;
+  --vp-c-bg-soft: #272535;
+  --vp-c-border: #ffffff38;
+  --forge-surface: #151724d9;
+  --forge-surface-hover: #292934;
 }
-
+.sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.sky img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 77% top;
+  mask-image: linear-gradient(to right, #000b, #0009 38%, black 61%);
+}
 .badge {
-  display: inline-block;
-  font-family: var(--vp-font-family-mono);
-  font-size: 12px;
-  font-weight: 600;
+  font: 13px var(--vp-font-family-mono);
   color: var(--vp-c-brand-1);
-  background: var(--vp-c-brand-soft);
-  padding: 3px 12px;
-  border-radius: 999px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
+}
+@container (max-width: 825px) {
+  .hero { padding: 0 20px 24px; }
+  .sky { display: block; position: relative; inset: auto; margin: 0 -20px 16px; }
+  .sky img { height: clamp(182px, 43cqw, 310px); object-position: 91% top; mask-image: linear-gradient(black 74%, transparent); }
 }
 
 .hero h1 {
-  font-size: clamp(28px, 4.4vw, 42px);
+  width: fit-content;
+  font-size: clamp(21px, 7.4cqw, 42px);
+  line-height: 1.22;
   font-weight: 800;
   letter-spacing: -0.025em;
   color: var(--vp-c-text-1);
@@ -135,6 +164,7 @@ function relationTag(node: PluginNode): string | null {
 }
 
 .subtitle {
+  max-width: 425px;
   font-size: 15.5px;
   line-height: 1.75;
   color: var(--vp-c-text-2);
@@ -151,9 +181,9 @@ function relationTag(node: PluginNode): string | null {
 }
 
 .actions {
+  width: fit-content;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 10px;
 }
 
@@ -181,6 +211,14 @@ function relationTag(node: PluginNode): string | null {
 }
 .btn.primary:hover {
   background: var(--vp-c-brand-2);
+}
+
+@media (max-width: 540px) {
+  .wiki-home { padding: 12px 16px 60px; }
+  .hero { margin-bottom: 24px; }
+  .actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .btn { justify-content: center; padding: 9px 4px; font-size: 13px; }
+  .btn.primary { grid-column: 1 / -1; }
 }
 
 .dir-head {

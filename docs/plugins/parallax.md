@@ -10,15 +10,30 @@ next:
 
 # 播放与运行控制
 
-Parallax 负责在 Minecraft 3D 世界中播放程序化刀光、粒子、3D 网格动画、投影贴花、双端光束、镜面地表、世界空间伤害飘字、局部环境氛围与镜头后处理效果。所有特效作品、贴图、3D 模型与自定义着色器均通过资源包由客户端本地加载，不占用游戏联机带宽，也不会拖慢服务端运行。
+Parallax 负责在 Minecraft 3D 世界中播放程序化刀光、粒子、3D 网格动画、投影贴花、双端光束、镜面地表、世界空间伤害飘字、局部环境氛围与镜头后处理效果。Paper 与 Fabric 通过协议 v22 分片加密传输 .paxe 执行包。贴图、资源索引和自定义着色器由客户端从资源包读取。
 
 ## 三步把作品放进服务器
 
 1. 在离线桌面软件 [Parallax Studio](/plugins/parallax-studio) 中制作并导出 `.paxe` 作品与配套资源包。
 2. 把导出的 `.paxe` 文件放进服务端 `plugins/Parallax/effects/`，执行 `/px reload` 后用 `/px effect list` 和 `/px lint` 核对加载状态。
-3. 把导出的资源包合并进服务器资源包交由玩家启用（即使特效未使用外部贴图，客户端资源包也须包含对应 `.paxe`）。
+3. 仅将作品依赖的渲染资源合并到玩家资源包。不要放入 `.paxe`。播放时用 `/px status <玩家名>` 查看挂载状态。
 
 安装与画面设置见 [客户端画面与诊断](/plugins/parallax-client)，完整权限说明见 [指令与权限大全](/guide/commands#parallax)。
+
+## 公开作品预热
+
+在 `plugins/Parallax/config.yml` 中配置常用战斗作品，执行 `/px reload`。例如 `Slash.paxe` 和 `Hit.paxe` 可这样配置。
+
+```yaml
+transfer:
+  prewarm: [Slash, Hit]
+  join-delay-ticks: 40
+  global-slices-per-tick: 8
+```
+
+`prewarm` 默认留空，最多填写 64 个文件名（不带扩展名）。名单中的作品对所有已握手玩家开放，请勿填写私有作品。名单外的作品仅在玩家实际可见时按需传输，首次播放可能延迟，短特效可能错过。把高频、体积小的公开特效排在前面。
+
+默认等待 40 tick 再发送预热数据，播控优先。每片最多 24 KiB，每 tick 每人最多 1 片，全服默认合计 8 片。Fabric 在后台校验、挂载，在会话内复用，不写入本地作品文件。会话加密和权限检查无法阻止被修改的客户端提取已经获准播放的内容。
 
 ## 多种播放与跟随方式
 
@@ -95,4 +110,4 @@ placements:
 1. 执行 `/px lint` 与 `/px effect list`，确认 `.paxe` 已加载且无重载报错。
 2. 执行 `/px instance list`，确认实例处于 `playing` 状态（临时播放到期后会自动释放）。
 3. 执行 `/px status <玩家名>`，核对客户端是否完成连接、作品是否显示挂载就绪。
-4. 在客户端执行 `/parallaxstats` 核对本地资源包是否包含同一次导出的 `.paxe`、贴图与着色器；世界飘字缺失时另用 `/parallaxstats numbers` 检查接收配额。
+4. 在客户端执行 `/parallaxstats` 检查贴图、资源索引和着色器。世界飘字缺失时用 `/parallaxstats numbers` 检查接收配额。

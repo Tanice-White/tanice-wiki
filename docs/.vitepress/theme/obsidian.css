@@ -137,18 +137,10 @@
   background-color: var(--vp-c-bg-soft);
 }
 .VPSidebarItem.is-active > .item > .link,
-[data-active-plugin='crucible'] .VPSidebarItem a[href='/plugins/crucible'],
-[data-active-plugin='impulse'] .VPSidebarItem a[href='/plugins/impulse'],
-[data-active-plugin='craftrite'] .VPSidebarItem a[href='/plugins/craftrite'],
-[data-active-plugin='mythattr'] .VPSidebarItem a[href='/plugins/mythattr'] {
+.VPSidebarItem .link[aria-current] {
   background-color: var(--vp-c-brand-soft);
-  color: var(--vp-c-brand-1) !important;
-  font-weight: 600;
 }
-[data-active-plugin='crucible'] .VPSidebarItem a[href='/plugins/crucible'] .text,
-[data-active-plugin='impulse'] .VPSidebarItem a[href='/plugins/impulse'] .text,
-[data-active-plugin='craftrite'] .VPSidebarItem a[href='/plugins/craftrite'] .text,
-[data-active-plugin='mythattr'] .VPSidebarItem a[href='/plugins/mythattr'] .text {
+.VPSidebarItem .link[aria-current] > .text {
   color: var(--vp-c-brand-1) !important;
   font-weight: 600;
 }

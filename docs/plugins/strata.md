@@ -16,6 +16,8 @@ Strata 让你直接用 YAML 定义**主世界预设、独立维度、地形起�
 如果不熟悉地形和信号参数，可以直接打开 [Parallax Studio 的 Strata 地形工作台](/plugins/parallax-workbenches#strata-地形与维度工作台) 调整海拔、山脊、悬空层和共享空间信号，在 3D 体素剖面中切换地形/群系/信号/占地/实景对比图层，甚至用 2D 群系画笔直接涂抹区域，满意后一键导出 YAML 放进 `plugins/Strata/`。
 :::
 
+<WikiShot name="islands" caption="苍岚群岛的局部地形预览。上层岛屿之间留有缺口，可以看到下层的山脊和水面。" />
+
 ## 配置目录一览（`plugins/Strata/`）
 
 每个类别均递归扫描 `.yml` 和 `.yaml`，子目录可以自由归类。省略命名空间的资源 ID 默认归属 `config.yml` 中声明的项目命名空间；引用原版资源时写完整 `minecraft:<id>`。

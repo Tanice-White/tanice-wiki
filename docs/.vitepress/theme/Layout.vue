@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import DefaultTheme from 'vitepress/theme'
 import { useData, useRoute, withBase } from 'vitepress'
-import { computed } from 'vue'
+import { computed, ref, watchPostEffect } from 'vue'
 
 const { Layout } = DefaultTheme
 const route = useRoute()
@@ -13,14 +13,12 @@ interface SubTab {
 }
 
 interface PluginTabGroup {
-  plugin: string
   matchPrefix: string
   tabs: SubTab[]
 }
 
 const tabGroups: PluginTabGroup[] = [
   {
-    plugin: 'crucible',
     matchPrefix: '/plugins/crucible',
     tabs: [
       { label: '创建物品', link: '/plugins/crucible' },
@@ -30,7 +28,6 @@ const tabGroups: PluginTabGroup[] = [
     ]
   },
   {
-    plugin: 'impulse',
     matchPrefix: '/plugins/impulse',
     tabs: [
       { label: '技能与按键', link: '/plugins/impulse' },
@@ -40,7 +37,6 @@ const tabGroups: PluginTabGroup[] = [
     ]
   },
   {
-    plugin: 'craftrite',
     matchPrefix: '/plugins/craftrite',
     tabs: [
       { label: '多方块与仪式', link: '/plugins/craftrite' },
@@ -49,7 +45,6 @@ const tabGroups: PluginTabGroup[] = [
     ]
   },
   {
-    plugin: 'fortune',
     matchPrefix: '/plugins/fortune',
     tabs: [
       { label: '奖池、保底与掉落', link: '/plugins/fortune' },
@@ -57,7 +52,6 @@ const tabGroups: PluginTabGroup[] = [
     ]
   },
   {
-    plugin: 'habitat',
     matchPrefix: '/plugins/habitat',
     tabs: [
       { label: '地点与种群', link: '/plugins/habitat' },
@@ -65,7 +59,6 @@ const tabGroups: PluginTabGroup[] = [
     ]
   },
   {
-    plugin: 'strata',
     matchPrefix: '/plugins/strata',
     tabs: [
       { label: '维度、地形与结构', link: '/plugins/strata' },
@@ -73,7 +66,6 @@ const tabGroups: PluginTabGroup[] = [
     ]
   },
   {
-    plugin: 'mythattr',
     matchPrefix: '/plugins/mythattr',
     tabs: [
       { label: '属性与派生', link: '/plugins/mythattr' },
@@ -83,7 +75,6 @@ const tabGroups: PluginTabGroup[] = [
     ]
   },
   {
-    plugin: 'parallax',
     matchPrefix: '/plugins/parallax',
     tabs: [
       { label: '播放与运行控制', link: '/plugins/parallax' },
@@ -118,10 +109,24 @@ const topbarTabs = computed(() => (activeGroup.value ? activeGroup.value.tabs : 
 function isActiveTab(link: string): boolean {
   return normalizedPath.value === link
 }
+
+const root = ref<HTMLElement>()
+// VitePress matches exact pages. Each plugin's other tabs share its landing link.
+watchPostEffect((onCleanup) => {
+  const path = normalizedPath.value
+  const landing = activeGroup.value?.matchPrefix ?? path
+  const link = root.value?.querySelector<HTMLAnchorElement>(
+    `.VPSidebar a[href="${CSS.escape(withBase(landing))}"]`
+  )
+  if (!link) return
+  link.setAttribute('aria-current', landing === path ? 'page' : 'location')
+  link.scrollIntoView({ block: 'nearest' })
+  onCleanup(() => link.removeAttribute('aria-current'))
+})
 </script>
 
 <template>
-  <div :data-active-plugin="activeGroup?.plugin ?? ''">
+  <div ref="root">
     <Layout>
       <template #nav-bar-content-after>
         <nav class="topbar-subtabs" :aria-label="activeGroup ? '当前插件专题' : '快速导航'">
