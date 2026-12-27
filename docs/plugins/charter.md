@@ -10,6 +10,8 @@ next:
 
 # Charter · 成就与资格
 
+[服主接入示例](/guide/workflow#setup) · [无指令玩家指南](/player/start#start)
+
 Charter 专门负责**自定义成就、条件进度、解锁展示与游戏资格（`ach:` / `cap:`）**。行政命令权限、权限组继承与通配符继续由 Bukkit 或 LuckPerms 管理——Charter 不会修改你的现有权限组配置，存档通过 [Tenon](/plugins/tenon) 自动保存与跨服同步。
 
 ## 写一条自定义成就（`achievements/*.yml`）
@@ -59,6 +61,7 @@ Charter 不在解锁时直接跑控制台命令（写入 `rewards.commands` 会�
 | --- | --- | --- |
 | 原版 | `vanilla:player_join` / `vanilla:change_world` | 进服 / 切换世界 |
 | 原版 | `vanilla:entity_kill` / `vanilla:level_up` | 击杀指定实体 / 升级 |
+| 采集复核 | `vanilla:block_harvest` | 按来源、工具与结果筛选 |
 | 原版 | `vanilla:block_break` / `vanilla:block_place` / `vanilla:craft_item` | 破坏方块 / 放置方块 / 合成物品 |
 | Impulse | `impulse:skill_cast` / `impulse:skill_hit` / `impulse:skill_kill` | 释放技能 / 技能命中 / 技能击杀 |
 | CraftRite / Habitat | 自定义 `charter-trigger` 或 `emit` 键 | 完成仪式、工坊合成或 Habitat 地点事件阶段切换 |
@@ -75,4 +78,10 @@ Charter 启用后可在 [Tenon 共享条件](/plugins/tenon#共享命名条件�
 | `self.capability.<node>` | 查询 Charter 当前世界的资格 |
 | `self.achievement.<id>` | 查询指定成就是否已完成 |
 
-装了 [Visor](/plugins/visor) 时，可以把成就进度直接绑定到 HUD：`charter:completed_count`、`charter:total_count`、`charter:completion_range`、`charter:points`。玩家可在游戏内输入 `/charter menu` 打开成就进度界面（有 Visor 显示 2D 面板，无 Visor 自动回退原版分页菜单）。完整管理命令见 [指令与权限大全](/guide/commands#charter)。
+装了 [Visor](/plugins/visor) 时，可以把成就进度直接绑定到 HUD：`charter:completed_count`、`charter:total_count`、`charter:completion_range`、`charter:points`。玩家可通过[成就入口](/player/achievements#achievements)查看进度。完整管理命令见 [指令与权限大全](/guide/commands#charter)。
+
+## 采集来源与结果 {#harvest}
+
+`vanilla:block_break` 只记录破坏事件。需要可信采集时使用 `vanilla:block_harvest`。在 `match` 按需指定 `world`、`material`、`origin`（natural、placed、unknown）、`game-mode`、`suitable-tool`、`provider`、`item` 与 `outcome`。结果区分移除（removed）、掉落（dropped）和交付（delivered）。自定义交付需在 `harvest.trusted-providers` 明确信任提供方。
+
+`harvest.generation-worlds` 默认空列表。只允许持续跟踪的世界，订阅后新生成且修订连续的区块才可信。重启或追踪中断后旧区块来源可能未知，放置记录跨玩家保留。静默改图需要接入 `HarvestAuthority.invalidate`，无法保证时移除该世界。

@@ -86,6 +86,7 @@ const tabGroups: PluginTabGroup[] = [
 ]
 
 const defaultNavTabs: SubTab[] = [
+  { label: '玩家指南', link: '/player/start' },
   { label: '安装与目录', link: '/guide/overview' },
   { label: '综合实战', link: '/guide/workflow' },
   { label: '指令与权限', link: '/guide/commands' }

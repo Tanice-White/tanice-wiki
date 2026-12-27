@@ -1,0 +1,503 @@
+{
+  "example": {
+    "nav": {
+      "key": "key.keyboard.k",
+      "item": "BOOK",
+      "attachment": "attach:accessories",
+      "target": "visor:open",
+      "entries": [
+        {
+          "id": "charter:open",
+          "label": "成就",
+          "permission": "charter.menu",
+          "help": [
+            "在 fixture 生存采集天然铁矿石。",
+            "使用石镐或更好的镐，须有掉落。",
+            "首次确认后解锁矿工资格。"
+          ]
+        },
+        {
+          "id": "mastery:open",
+          "label": "成长",
+          "permission": "mastery.use",
+          "help": [
+            "每次合格采集增加 2 点经验。",
+            "翻页查看能力，先预览再确认。",
+            "guard 加生命，power 加攻击，二选一。"
+          ]
+        },
+        {
+          "id": "custody:open",
+          "label": "保管",
+          "permission": "custody.use",
+          "help": [
+            "用主手存取，或选取两个位置互换。",
+            "再次选取原位可取消。",
+            "矿工资格额外开放两格。"
+          ]
+        },
+        {
+          "id": "help:open",
+          "label": "帮助"
+        }
+      ]
+    },
+    "skills": {
+      "skills": {
+        "mining": {
+          "thresholds": [
+            2,
+            10
+          ],
+          "sources": {
+            "iron": {
+              "event": "vanilla:block_harvest",
+              "worlds": [
+                "fixture"
+              ],
+              "subjects": [
+                "minecraft:iron_ore"
+              ],
+              "require": {
+                "origin": [
+                  "natural"
+                ],
+                "game-modes": [
+                  "survival"
+                ],
+                "suitable-tool": true,
+                "providers": [
+                  "vanilla"
+                ],
+                "outcome": "dropped"
+              },
+              "count": "actions",
+              "rate": 2
+            }
+          }
+        }
+      },
+      "nodes": {
+        "guard": {
+          "skill": "mining",
+          "level": 1,
+          "group": "path",
+          "condition": "self.capability.mine.iron",
+          "stats": {
+            "max_hp": 2
+          }
+        },
+        "power": {
+          "skill": "mining",
+          "level": 1,
+          "group": "path",
+          "condition": "self.capability.mine.iron",
+          "stats": {
+            "attack": 1
+          }
+        }
+      }
+    },
+    "achievement": {
+      "category": "mine",
+      "title": "初见铁矿",
+      "description": "生存模式用合格镐采集天然铁矿石并产生掉落",
+      "icon": "minecraft:iron_ore",
+      "announce-global": false,
+      "criteria": {
+        "iron": {
+          "trigger": "vanilla:block_harvest",
+          "target": 1,
+          "match": {
+            "world": "fixture",
+            "material": "minecraft:iron_ore",
+            "origin": "natural",
+            "game-mode": "survival",
+            "suitable-tool": "true",
+            "provider": "vanilla",
+            "outcome": "dropped"
+          }
+        }
+      },
+      "grants": [
+        "mine.iron"
+      ]
+    },
+    "slots": {
+      "demo:bag": {
+        "count": 6,
+        "equipment": false,
+        "allow": [
+          "minecraft:*"
+        ]
+      },
+      "demo:ore": {
+        "count": 2,
+        "equipment": false,
+        "unlock": "self.capability.mine.iron",
+        "allow": [
+          "minecraft:*"
+        ]
+      }
+    },
+    "worlds": [
+      "fixture"
+    ],
+    "screen": "screen:achievements",
+    "templates": {
+      "custody:storage": {
+        "default": [
+          "bindEnabled custody:enabled_0",
+          "bindEnabled custody:enabled_1",
+          "bindEnabled custody:enabled_2",
+          "bindEnabled custody:enabled_3",
+          "bindEnabled custody:enabled_4",
+          "bindEnabled custody:enabled_5",
+          "bindEnabled custody:next",
+          "bindEnabled custody:prev",
+          "bindText custody:page",
+          "bindText custody:row_0",
+          "bindText custody:row_1",
+          "bindText custody:row_2",
+          "bindText custody:row_3",
+          "bindText custody:row_4",
+          "bindText custody:row_5",
+          "bindText custody:selected",
+          "bindText custody:status",
+          "bindTooltip custody:page",
+          "bindTooltip custody:row_0",
+          "bindTooltip custody:row_1",
+          "bindTooltip custody:row_2",
+          "bindTooltip custody:row_3",
+          "bindTooltip custody:row_4",
+          "bindTooltip custody:row_5",
+          "bindTooltip custody:selected",
+          "bindTooltip custody:status",
+          "eventId custody:next",
+          "eventId custody:prev",
+          "eventId custody:select_0",
+          "eventId custody:select_1",
+          "eventId custody:select_2",
+          "eventId custody:select_3",
+          "eventId custody:select_4",
+          "eventId custody:select_5",
+          "eventId custody:swap_0",
+          "eventId custody:swap_1",
+          "eventId custody:swap_2",
+          "eventId custody:swap_3",
+          "eventId custody:swap_4",
+          "eventId custody:swap_5",
+          "eventId visor:back",
+          "slotAddress custody:row_0",
+          "slotAddress custody:row_1",
+          "slotAddress custody:row_2",
+          "slotAddress custody:row_3",
+          "slotAddress custody:row_4",
+          "slotAddress custody:row_5",
+          "slotAddress vanilla:0",
+          "slotAddress vanilla:1",
+          "slotAddress vanilla:10",
+          "slotAddress vanilla:11",
+          "slotAddress vanilla:12",
+          "slotAddress vanilla:13",
+          "slotAddress vanilla:14",
+          "slotAddress vanilla:15",
+          "slotAddress vanilla:16",
+          "slotAddress vanilla:17",
+          "slotAddress vanilla:18",
+          "slotAddress vanilla:19",
+          "slotAddress vanilla:2",
+          "slotAddress vanilla:20",
+          "slotAddress vanilla:21",
+          "slotAddress vanilla:22",
+          "slotAddress vanilla:23",
+          "slotAddress vanilla:24",
+          "slotAddress vanilla:25",
+          "slotAddress vanilla:26",
+          "slotAddress vanilla:27",
+          "slotAddress vanilla:28",
+          "slotAddress vanilla:29",
+          "slotAddress vanilla:3",
+          "slotAddress vanilla:30",
+          "slotAddress vanilla:31",
+          "slotAddress vanilla:32",
+          "slotAddress vanilla:33",
+          "slotAddress vanilla:34",
+          "slotAddress vanilla:35",
+          "slotAddress vanilla:4",
+          "slotAddress vanilla:5",
+          "slotAddress vanilla:6",
+          "slotAddress vanilla:7",
+          "slotAddress vanilla:8",
+          "slotAddress vanilla:9"
+        ]
+      },
+      "screen:achievements": {
+        "default": [
+          "bindText charter:description",
+          "bindText charter:grants",
+          "bindText charter:page",
+          "bindText charter:progress",
+          "bindText charter:requires",
+          "bindText charter:title",
+          "bindTooltip charter:description",
+          "bindTooltip charter:grants",
+          "bindTooltip charter:page",
+          "bindTooltip charter:progress",
+          "bindTooltip charter:requires",
+          "bindTooltip charter:title",
+          "eventId charter:next",
+          "eventId charter:previous",
+          "eventId charter:refresh",
+          "eventId help:open",
+          "eventId visor:back"
+        ]
+      },
+      "screen:mastery": {
+        "default": [
+          "bindText mastery:action",
+          "bindText mastery:benefit",
+          "bindText mastery:page",
+          "bindText mastery:progress",
+          "bindText mastery:requirements",
+          "bindText mastery:status",
+          "bindText mastery:title",
+          "bindTooltip mastery:benefit",
+          "bindTooltip mastery:page",
+          "bindTooltip mastery:progress",
+          "bindTooltip mastery:requirements",
+          "bindTooltip mastery:status",
+          "bindTooltip mastery:title",
+          "bindVisible mastery:back",
+          "bindVisible mastery:confirm",
+          "bindVisible mastery:help",
+          "bindVisible mastery:next",
+          "bindVisible mastery:prev",
+          "bindVisible mastery:preview",
+          "eventId mastery:back",
+          "eventId mastery:confirm",
+          "eventId mastery:help",
+          "eventId mastery:next",
+          "eventId mastery:prev",
+          "eventId mastery:preview"
+        ]
+      },
+      "attach:accessories": {
+        "default": [
+          "eventId charter:open",
+          "eventId custody:open",
+          "eventId help:open",
+          "eventId mastery:open"
+        ],
+        "shadow_pixel": [
+          "eventId charter:open",
+          "eventId custody:open",
+          "eventId help:open",
+          "eventId mastery:open"
+        ],
+        "arcane_scroll": [
+          "eventId charter:open",
+          "eventId custody:open",
+          "eventId help:open",
+          "eventId mastery:open"
+        ]
+      }
+    }
+  },
+  "manifests": [
+    {
+      "version": 1,
+      "owner": "visor",
+      "entries": {
+        "visor:open": "",
+        "help:open": "",
+        "visor:back": ""
+      },
+      "pages": [
+        {
+          "id": "attach:accessories",
+          "fallback": "服主配置的主手物品右键打开原版导航",
+          "pagination": "无",
+          "fields": {},
+          "actions": {
+            "visor:open": {},
+            "help:open": {},
+            "visor:back": {}
+          },
+          "slots": {},
+          "reasons": [
+            "入口未启用",
+            "没有权限"
+          ]
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "owner": "mastery",
+      "entries": {
+        "mastery:open": "screen:mastery"
+      },
+      "pages": [
+        {
+          "id": "screen:mastery",
+          "fallback": "原版菜单",
+          "pagination": "单条翻页",
+          "fields": {
+            "mastery:title": "text",
+            "mastery:progress": "text",
+            "mastery:benefit": "text",
+            "mastery:requirements": "text",
+            "mastery:status": "text",
+            "mastery:page": "text",
+            "mastery:action": "text",
+            "mastery:prev": "bool",
+            "mastery:next": "bool",
+            "mastery:preview": "bool",
+            "mastery:confirm": "bool",
+            "mastery:back": "bool",
+            "mastery:help": "bool"
+          },
+          "actions": {
+            "mastery:prev": {},
+            "mastery:next": {},
+            "mastery:preview": {},
+            "mastery:confirm": {},
+            "mastery:back": {},
+            "mastery:help": {}
+          },
+          "slots": {},
+          "reasons": [
+            "成长数据加载中",
+            "正在保存",
+            "数据不可用",
+            "资格不足",
+            "已选但未生效",
+            "数据已变化"
+          ]
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "owner": "custody",
+      "entries": {
+        "custody:open": "custody:storage"
+      },
+      "pages": [
+        {
+          "id": "custody:storage",
+          "fallback": "原版保管菜单",
+          "pagination": "每页六行，可跨页选择互换",
+          "fields": {
+            "custody:page": "text",
+            "custody:status": "text",
+            "custody:selected": "text",
+            "custody:prev": "bool",
+            "custody:next": "bool",
+            "custody:busy": "bool",
+            "custody:row_0": "text",
+            "custody:enabled_0": "bool",
+            "custody:row_1": "text",
+            "custody:enabled_1": "bool",
+            "custody:row_2": "text",
+            "custody:enabled_2": "bool",
+            "custody:row_3": "text",
+            "custody:enabled_3": "bool",
+            "custody:row_4": "text",
+            "custody:enabled_4": "bool",
+            "custody:row_5": "text",
+            "custody:enabled_5": "bool"
+          },
+          "actions": {
+            "custody:prev": {},
+            "custody:next": {},
+            "custody:swap_0": {},
+            "custody:select_0": {},
+            "custody:swap_1": {},
+            "custody:select_1": {},
+            "custody:swap_2": {},
+            "custody:select_2": {},
+            "custody:swap_3": {},
+            "custody:select_3": {},
+            "custody:swap_4": {},
+            "custody:select_4": {},
+            "custody:swap_5": {},
+            "custody:select_5": {}
+          },
+          "slots": {
+            "custody:row_0": [
+              "shift",
+              "number-key"
+            ],
+            "custody:row_1": [
+              "shift",
+              "number-key"
+            ],
+            "custody:row_2": [
+              "shift",
+              "number-key"
+            ],
+            "custody:row_3": [
+              "shift",
+              "number-key"
+            ],
+            "custody:row_4": [
+              "shift",
+              "number-key"
+            ],
+            "custody:row_5": [
+              "shift",
+              "number-key"
+            ]
+          },
+          "reasons": [
+            "未开放",
+            "已锁定",
+            "仅取出",
+            "处理中",
+            "数据已变化",
+            "结果待核对"
+          ]
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "owner": "charter",
+      "entries": {
+        "charter:open": "screen:achievements"
+      },
+      "pages": [
+        {
+          "id": "screen:achievements",
+          "fallback": "原版成就菜单",
+          "pagination": "单项翻页",
+          "fields": {
+            "charter:title": "text",
+            "charter:description": "text",
+            "charter:progress": "text",
+            "charter:requires": "text",
+            "charter:grants": "text",
+            "charter:page": "text",
+            "charter:completed_count": "count",
+            "charter:total_count": "count",
+            "charter:points": "count",
+            "charter:completion_range": "range"
+          },
+          "actions": {
+            "charter:previous": {},
+            "charter:next": {},
+            "charter:refresh": {}
+          },
+          "slots": {},
+          "reasons": [
+            "尚缺前置",
+            "未授权",
+            "暂无可见成就"
+          ]
+        }
+      ]
+    }
+  ]
+}

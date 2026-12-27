@@ -70,8 +70,9 @@ function relationTag(node: PluginNode): string | null {
         给服主和玩法配置作者准备的中文使用手册。按 <code>Ctrl + K</code> 可直接搜索任意配置项、变量或指令。
       </p>
       <div class="actions">
-        <a :href="withBase('/guide/overview')" class="btn primary">快速开始与安装 →</a>
-        <a :href="withBase('/guide/workflow')" class="btn">综合实战：霜月圣殿</a>
+        <a :href="withBase('/guide/overview')" class="btn primary">服主安装 →</a>
+        <a :href="withBase('/player/start')" class="btn">玩家 · 从背包开始</a>
+        <a :href="withBase('/guide/workflow')" class="btn">综合示例</a>
         <a :href="withBase('/guide/commands')" class="btn">指令与权限大全</a>
       </div>
     </section>

@@ -1,5 +1,5 @@
 ---
-title: 综合实战：霜月圣殿
+title: 综合示例与接入
 prev:
   text: 安装与目录结构
   link: /guide/overview
@@ -8,7 +8,35 @@ next:
   link: /guide/commands
 ---
 
-# 综合实战：霜月圣殿
+# 综合示例与接入
+
+## 玩家路线 · 初见铁矿 {#player}
+
+[从背包开始](/player/start#start)，或用普通书右击空气。打开帮助核对本服玩法，先试[存取物品](/player/storage#storage)，再用石镐开采天然普通铁矿石。查看[成就与资格](/player/achievements#achievements)，回到[成长与重选](/player/growth#growth)选定一项收益。遇到问题可查[为什么没有进度](/player/progress#progress)和[操作未确认](/player/pending#pending)。全程无需指令。
+
+## 服主路线 · 接入示例 {#setup}
+
+1. 准备独立存储和干净的 Paper 26.1.2 或 26.2 测试服，使用 Java 25。安装同版本线的 Tenon、MythAttr、Crucible、Charter、Mastery、Custody 和 Visor。保留属性 `max_hp` 和 `attack`。首次生成前设置 `server.properties` 中的 `level-name=fixture`。
+2. 停服时从 Studio 源码 `examples/visor/server/plugins/` 按原目录放入测试服的 `plugins/`，包括 `Visor/styles/`。不要覆盖正式数据。原版保留 `enforce-client: false` 和 Charter 的 `display.vanilla-fallback: true`。模组客户端使用同版 Visor，将 `examples/visor/resource-pack/assets/` 合入客户端资源包。
+3. 在 `Visor/config.yml` 核对 `navigation`。主手物品 `BOOK` 和按键 `key.keyboard.k` 打开 `visor:open`。背包使用 `attach:accessories`。下表列出 `entries` 与模板控件 `eventId`，空白权限表示示例未单独指定。帮助使用各入口的本地 `help` 文案。按本服启用项及权限调整，不依赖网站在线。
+
+| 入口 | 注册 ID | 页面 | 权限 |
+| --- | --- | --- | --- |
+| 成长 | `mastery:open` | `screen:mastery` | `mastery.use` |
+| 保管 | `custody:open` | `custody:storage` | `custody.use` |
+| 成就 | `charter:open` | `screen:achievements` | `charter.menu` |
+| 帮助 | `help:open` | 本地说明 | |
+
+### 调整条件与验收
+
+- 修改世界名时，同步更新 `Charter/config.yml` 的 `harvest.generation-worlds`、`Charter/achievements/mine.yml` 的 `match.world` 和 `Mastery/definitions/mine.yml` 的 `sources.iron.worlds`。两个来源均使用 `vanilla:block_harvest`，匹配天然普通铁矿石、生存、合格工具、原版提供方和已复核掉落。无法保证[来源连续](/plugins/charter#harvest)时请清空可信世界。
+- 成就 `mine:first` 授予 `mine.iron`。成长节点和 `Custody/slots/mine.yml` 的 `demo:ore` 都检查 `self.capability.mine.iron`。示例只配置保管，`demo:bag` 六格，另两格需要资格。另设装备请看 [Custody](/plugins/custody)。
+- 用普通玩家走上面的路线。确认首次动作栏增加 2 经验、成就完成、额外位置可用、同组能力只能生效一项。放置后再挖不应增加经验。重开页面核对物品数量与选择。关闭动作栏提示可修改 `Mastery/config.yml` 的 `progress-action-bar`。
+- 换样式时在 Studio 导入各插件的 `visor-capabilities.json`，检查所有预设的入口、字段和槽地址，合并导出四页。移除业务时一起移除入口、模板按钮和相关条件。撤下前先取回测试物品，确认无待核对请求，再停服恢复原配置。
+
+## 服主扩展示例 · 霜月圣殿
+
+下面是独立的多插件配置，和初见铁矿分别使用。
 
 这一篇用一套真实可串联的配置，带你走通全生态的完整玩法流程：
 
@@ -333,4 +361,4 @@ slots:
     allow: ['#ring']
 ```
 
-执行 `/custody reload` 后，持戒指运行 `/custody exchange citadel:ring/0`，再用 `/crucible inspect` 核对实际装备。更多示例见 [Mastery 成长路线](/plugins/mastery) 和 [Custody 装备槽](/plugins/custody)。
+加载后通过[保管页](/player/storage#storage)将戒指放入 `citadel:ring/0`。核对装备见[管理指令](/guide/commands#custody)。更多示例见 [Mastery 成长路线](/plugins/mastery) 和 [Custody 装备槽](/plugins/custody)。
