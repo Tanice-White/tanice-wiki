@@ -298,4 +298,39 @@ sources:
 
 玩家拿到资格 `cap:citadel.tier2` 与霜月结晶后，就可以在 `CraftRite` 工坊配方里用 `permission: "cap:citadel.tier2"` 开放高阶圣刃合成（装了 Visor 客户端 Mod 时自动展示自定义 2D 工坊皮肤）；同时在 `plugins/Visor/hud.yml` 或 Studio 样式里绑定 `mythattr:mana`、`{impulse.dps}` 与技能冷却 `impulse:cd.left`，屏幕即可实时显示法力条、个人实时 DPS 与按键冷却进度。
 
-到这里，从世界生成、生态遭遇、战斗技能、战利品结算与防丢暂存、装备成就、合成工坊到 2D/3D 客户端表现的 13 组件整条链路就完全打通了。接下来可以按左侧目录深入查阅每个插件的详细写法。
+## 第 11 步（可选）让通关资格解锁成长与装备位 {#growth}
+
+玩家拿到 `citadel.tier2` 后，可以把通关收益延伸到下一次挑战。下面两份配置可单独使用。请先确认 [Charter](/plugins/charter) 中已经授予玩家这项资格。
+
+在 `plugins/Mastery/definitions/citadel.yml` 里记录 [Impulse](/plugins/impulse) 结算的有效伤害。累计 100 点经验并持有资格时，玩家获得 2 点生命上限。重复攻击同一目标的收益在 10 秒窗口内递减。
+
+```yaml
+skills:
+  citadel_combat:
+    thresholds: [100, 300, 700]
+    sources:
+      damage:
+        event: impulse:damage
+        rate: 1
+        window: {millis: 10000, per-target: true, decay: 0.8, cap: 100}
+nodes:
+  frost_guard:
+    skill: citadel_combat
+    level: 1
+    condition: self.capability.citadel.tier2
+    stats: {max_hp: 2}
+```
+
+这个来源统计所有符合条件的战斗，未限定圣殿区域。执行 `/mastery reload` 后，用 `/mastery show` 查看进度。
+
+在 `plugins/Custody/slots/citadel.yml` 添加一个戒指位。为 [Crucible](/plugins/crucible) 戒指模板添加 `ring` 标签，并将 `'citadel:ring'` 加入模板的 `slots` 列表。
+
+```yaml
+slots:
+  citadel:ring:
+    equipment: true
+    unlock: self.capability.citadel.tier2
+    allow: ['#ring']
+```
+
+执行 `/custody reload` 后，持戒指运行 `/custody exchange citadel:ring/0`，再用 `/crucible inspect` 核对实际装备。更多示例见 [Mastery 成长路线](/plugins/mastery) 和 [Custody 装备槽](/plugins/custody)。

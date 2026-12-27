@@ -1,8 +1,8 @@
 ---
 title: 奖池、保底与掉落
 prev:
-  text: CraftRite · 原版合成扩展
-  link: /plugins/craftrite-vanilla
+  text: Custody · 保管与装备槽
+  link: /plugins/custody
 next:
   text: 事件结算与预算
   link: /plugins/fortune-events

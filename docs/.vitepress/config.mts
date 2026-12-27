@@ -8,7 +8,7 @@ export default defineConfig({
   lang: 'zh-CN',
   title: 'Tanice Wiki',
   titleTemplate: ':title · Tanice Wiki',
-  description: 'Paper 26.2 + Java 25 十三组件 RPG 生态中文 Wiki',
+  description: 'Paper 26.2 + Java 25 十五组件 RPG 生态中文 Wiki',
   appearance: 'dark',
   lastUpdated: false,
   cleanUrls: true,
@@ -70,6 +70,13 @@ export default defineConfig({
           { text: 'Crucible · 物品与装备', link: '/plugins/crucible' },
           { text: 'Impulse · 技能与战斗', link: '/plugins/impulse' },
           { text: 'CraftRite · 合成与仪式', link: '/plugins/craftrite' }
+        ]
+      },
+      {
+        text: '成长与槽位',
+        items: [
+          { text: 'Mastery · 熟练度与成长', link: '/plugins/mastery' },
+          { text: 'Custody · 保管与装备槽', link: '/plugins/custody' }
         ]
       },
       {

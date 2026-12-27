@@ -5,7 +5,7 @@ import { withBase } from 'vitepress'
 interface PluginNode {
   id: string
   name: string
-  layer: 'gameplay' | 'reward' | 'world' | 'visual' | 'foundation'
+  layer: 'gameplay' | 'growth' | 'reward' | 'world' | 'visual' | 'foundation'
   role: string
   summary: string
   link: string
@@ -16,6 +16,8 @@ const plugins: PluginNode[] = [
   { id: 'crucible', name: 'Crucible', layer: 'gameplay', role: '物品与装备', summary: '制作自定义武器、防具、消耗品与工具，支持模板继承、原生手感组件和多形态切换。', link: '/plugins/crucible', deps: ['tenon', 'mythattr', 'impulse', 'charter', 'parcel'] },
   { id: 'impulse', name: 'Impulse', layer: 'gameplay', role: '技能与战斗', summary: '编写主动技能、伤害规则、持续决策行为、战斗统计、扇形/弹道/法阵攻击与悬浮剑阵。', link: '/plugins/impulse', deps: ['tenon', 'mythattr', 'lineage', 'parallax', 'visor', 'charter'] },
   { id: 'craftrite', name: 'CraftRite', layer: 'gameplay', role: '合成与仪式', summary: '搭建多方块/实体祭坛仪式、支持超大滚动网格的矩阵工坊，并扩展原版工作台、熔炉与锻造台。', link: '/plugins/craftrite', deps: ['tenon', 'crucible', 'charter', 'mythattr', 'parcel', 'habitat', 'visor', 'parallax'] },
+  { id: 'mastery', name: 'Mastery', layer: 'growth', role: '熟练度与成长', summary: '让采矿、探索和战斗积累熟练度，解锁可重选的成长路线，或消耗物品获得永久强化。', link: '/plugins/mastery', deps: ['tenon', 'mythattr', 'charter', 'impulse', 'crucible', 'fortune', 'visor'] },
+  { id: 'custody', name: 'Custody', layer: 'growth', role: '保管与装备槽', summary: '为玩家增加随身保管槽和戒指等装备位，配置解锁条件、互斥组和连续占位。', link: '/plugins/custody', deps: ['tenon', 'crucible', 'mythattr', 'charter', 'visor'] },
   { id: 'fortune', name: 'Fortune', layer: 'reward', role: '奖池与事件结算', summary: '配置加权与保底奖池、原版掉落改写，以及按事件伤害或参与时长公平分配战利品。', link: '/plugins/fortune', deps: ['tenon', 'crucible', 'parcel', 'habitat', 'impulse', 'charter', 'visor', 'parallax'] },
   { id: 'parcel', name: 'Parcel', layer: 'reward', role: '暂存箱与可靠交付', summary: '统一收纳多插件离线与溢出物品，支持按背包空间分次领取、双布局图形收件箱与安全核对。', link: '/plugins/parcel', deps: ['tenon', 'crucible', 'visor'] },
   { id: 'habitat', name: 'Habitat', layer: 'world', role: '世界生态与事件', summary: '按结构、群系、网格或区域组织地点、自然刷怪变体、仪式触发事件、阶段雾效与 HUD 表现。', link: '/plugins/habitat', deps: ['tenon', 'strata', 'mythattr', 'lineage', 'impulse', 'charter', 'craftrite', 'visor', 'parallax'] },
@@ -33,6 +35,7 @@ const hoveredNode = computed(() => plugins.find((p) => p.id === hoveredId.value)
 
 const layerGroups = [
   { key: 'gameplay', title: '装备与战斗' },
+  { key: 'growth', title: '成长与槽位' },
   { key: 'reward', title: '奖励与交付' },
   { key: 'world', title: '世界与生态' },
   { key: 'visual', title: '界面与特效' },
@@ -250,7 +253,7 @@ function relationTag(node: PluginNode): string | null {
 
 .grid { display: grid; gap: 10px; }
 .grid-gameplay { grid-template-columns: repeat(3, 1fr); }
-.grid-reward { grid-template-columns: repeat(2, 1fr); }
+.grid-growth, .grid-reward { grid-template-columns: repeat(2, 1fr); }
 .grid-world { grid-template-columns: repeat(2, 1fr); }
 .grid-visual { grid-template-columns: repeat(2, 1fr); }
 .grid-foundation { grid-template-columns: repeat(4, 1fr); }
@@ -294,6 +297,6 @@ function relationTag(node: PluginNode): string | null {
   .grid-gameplay, .grid-foundation { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 640px) {
-  .grid-gameplay, .grid-reward, .grid-world, .grid-visual, .grid-foundation { grid-template-columns: 1fr; }
+  .grid-gameplay, .grid-growth, .grid-reward, .grid-world, .grid-visual, .grid-foundation { grid-template-columns: 1fr; }
 }
 </style>

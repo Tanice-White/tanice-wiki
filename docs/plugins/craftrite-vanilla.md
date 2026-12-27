@@ -4,8 +4,8 @@ prev:
   text: 工坊与批量队列
   link: /plugins/craftrite-stations
 next:
-  text: Fortune · 奖池、保底与掉落
-  link: /plugins/fortune
+  text: Mastery · 熟练度与成长
+  link: /plugins/mastery
 ---
 
 # 原版合成扩展

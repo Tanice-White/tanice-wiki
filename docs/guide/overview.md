@@ -8,7 +8,7 @@ next:
 
 # 安装与目录结构
 
-如果你打算用 Paper `26.1.2` / `26.2` 搭建一套带自定义地形、世界事件、装备技能、奖池保底与暂存箱、成就资格、多方块仪式、自定义 2D 界面和 3D 刀光特效的 RPG 服务器，这套 13 个组件可以按需装进 `plugins/`，不需要全部装齐才能开服。
+如果你打算用 Paper `26.1.2` / `26.2` 搭建一套带自定义地形、世界事件、装备技能、个人成长、额外装备槽、奖池保底与暂存箱、成就资格、多方块仪式、自定义 2D 界面和 3D 刀光特效的 RPG 服务器，这套 15 个组件可以按需装进 `plugins/`，不需要全部装齐才能开服。
 
 ## 开服前需要准备什么
 
@@ -30,6 +30,8 @@ next:
 | [Crucible](/plugins/crucible) | 自定义武器、防具、消耗品、模板继承、原生手感组件、多形态与序列帧 | Tenon、MythAttr | Impulse、Charter、Parcel |
 | [CraftRite](/plugins/craftrite) | 多方块/实体祭坛仪式、超大滚动矩阵工坊、原版工作台/熔炉/切石机/锻造台扩展 | Tenon | Crucible、Charter、MythAttr、Parcel、Habitat、Visor、Parallax、VaultUnlocked、WorldGuard |
 | [Fortune](/plugins/fortune) | 加权与保底奖池、原版掉落改写、按事件有效伤害/参与时长公平分配战利品 | Tenon | Crucible、Parcel、Habitat、Impulse、Charter、Visor、Parallax、VaultUnlocked、WorldGuard |
+| [Mastery](/plugins/mastery) | 从采矿、战斗等行为积累经验，选择成长路线或永久强化 | Tenon、MythAttr | Charter、Impulse、Crucible、Fortune、Visor |
+| [Custody](/plugins/custody) | 保存个人物品，配置戒指等额外装备槽与组合条件 | Tenon、Crucible（需要 MythAttr） | Charter、Visor |
 | [Parcel](/plugins/parcel) | 全生态统一暂存收件箱、离线与溢出安全投递、分次领取与双布局图形界面 | Tenon | Crucible、Visor |
 | [Habitat](/plugins/habitat) | 按结构、群系、网格或区域组织地点、自然变体增强、仪式触发事件、局部雾效与 HUD 表现 | Tenon | Strata、MythAttr、Lineage、Impulse、Charter、CraftRite、Visor、Parallax、WorldGuard |
 | [Strata](/plugins/strata) | 用 YAML 定义主世界、独立维度、地形、群系、遗迹结构、矿脉与分维度世界边界 | 无 | Habitat、Parallax Studio |
@@ -84,6 +86,13 @@ plugins/
 │   ├── draws/*.yml                # 手动抽取入口、费用、保底计数与界面绑定
 │   ├── distributions/*.yml        # 事件战利品分配规则（按伤害或参与时长）
 │   └── sources/*.yml              # 原版掉落改写与 Habitat 事件结算接入
+├── Mastery/
+│   ├── config.yml                 # 写入周期、存储与物品强化开关
+│   ├── definitions/*.yml          # 熟练度、成长节点与永久强化
+│   └── extensions/                # 可信扩展
+├── Custody/
+│   ├── slots/*.yml                # 保管槽与装备槽组
+│   └── host.properties            # 可选，限制交换请求排队
 ├── Parcel/
 │   └── config.yml                 # 每玩家容量上限、预算与图形收件箱来源名称
 ├── Habitat/
@@ -119,11 +128,12 @@ plugins/
 
 绝大多数业务配置都支持先执行 `lint` / `validate` 检查，再通过对应插件的 `reload` 重载生效（完整指令见 [指令与权限大全](/guide/commands)）。
 
-::: warning 以下四类配置改动后必须重启服务器
+::: warning 以下配置改动后必须重启服务器
 1. `Tenon/data.yml` 存档连接切换与 `Tenon/conditions/` 命名条件变更。
 2. `CraftRite` 中的原版工作台 / 熔炉 / 切石机 / 锻造台配方及其关联的 Crucible 模板变动。
 3. `Strata` 的世界数据包与 `Habitat/spawn-tables/` 静态物种表变动。
 4. `Fortune/config.yml` 与 `Parcel/config.yml` 中的宿主容量、预算与 UI 提示设置变动。
+5. `Mastery/config.yml` 的存储参数变动。
 :::
 
 如果配好的装备、技能或事件没起作用，按这三步排查最快：
