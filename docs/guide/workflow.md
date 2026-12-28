@@ -10,6 +10,8 @@ next:
 
 # 综合示例与接入
 
+下文为独立的 Studio 采矿示例。[沉星湖测试服](/player/start#start)按水下步行计算成长，另有[收件箱可选接法](/plugins/parcel)。两套示例的世界、成长来源与保管位置不同。
+
 ## 玩家路线 · 初见铁矿 {#player}
 
 [从背包开始](/player/start#start)，或用普通书右击空气。打开帮助核对本服玩法，先试[存取物品](/player/storage#storage)，再用石镐开采天然普通铁矿石。查看[成就与资格](/player/achievements#achievements)，回到[成长与重选](/player/growth#growth)选定一项收益。遇到问题可查[为什么没有进度](/player/progress#progress)和[操作未确认](/player/pending#pending)。全程无需指令。

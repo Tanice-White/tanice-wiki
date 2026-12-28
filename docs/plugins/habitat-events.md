@@ -147,6 +147,10 @@ linked_fight:
 | `habitat.population` | 当前控制器下存活的受管生物数量 |
 | `habitat.state.<阶段名>` | 当前是否处于指定阶段（仅可用于本事件转移及该事件持有的种群） |
 
+### 把个人进度交给结算方
+
+在事件顶层用 `consumer-progress` 指定由结算方处理个人进度的终局信号。它必须是 `reliable-emits` 的子集。对应的结果会交给可靠消费者，避免同时按在场名单触发成就。参见[按有效贡献结算的完整配置](/plugins/fortune-events#progress)。
+
 ## 容量与运行限制（`config.yml`）
 
 `plugins/Habitat/config.yml` 用于控制全服运行上限，与内容配置里的 `limit.per-site` 相互独立（保持默认值即可满足大多数单服需求，调大前建议先用 `/habitat stats` 观察服内负载）：

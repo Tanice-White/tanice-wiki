@@ -13,20 +13,34 @@ next:
 Parcel 是全生态通用的**玩家暂存收件箱与防丢交付系统**。无论是 [Fortune](/plugins/fortune) 奖池与事件战利品、[CraftRite](/plugins/craftrite) 仪式产物与退款，还是 [Crucible](/plugins/crucible) 背包满时的溢出装备，都可以统一投递到 Parcel，让玩家随时单领、指定数量领或批领。
 
 - 依赖 [Tenon](/plugins/tenon) 进行持久化；单服支持 SQLite，多服在 `plugins/Tenon/data.yml` 共用同一 MySQL 库与表前缀，并为每服配置唯一且稳定的 `server-id`。
-- **满包默认行为提示**：玩家领取时若背包空间不足，**默认将余量掉落在玩家脚下**（`overflow: drop`，成功掉落即视为已领取，可能被他人捡走或烧毁）；如需将放不下的余量留在邮箱等待腾出空间再领，请在 `config.yml` 设置 `overflow: retain` 后重启。
+- **满包默认保留余量**。新配置为 `overflow: retain`。已有配置若仍是 `drop`，放不下的物品会落在脚下，可能被捡走或烧毁。停服时在 `plugins/Parcel/config.yml` 中改为 `retain`，重启后生效。
 - 原版 `/give` 与其他插件的背包直发照常运行，互不干扰。
 
 ## 玩家如何查看与分次领取
 
-所有玩家默认拥有 `parcel.use` 权限。输入 `/parcel` 即可查看待领物品（每页 6 单）：
+玩家默认拥有 `parcel.use` 权限。点到件通知里的「查看待领」，或通过[背包与导航入口](/player/start#inbox)重开收件箱。每页 6 单。未配置入口时可用 `/parcel`。
 
-- **图形界面与文字双端**：装了配套 [Visor](/plugins/visor) 客户端 Mod 且服务端合并了模板时自动打开 2D 收件箱，每单明细页最多展示 4 项（预览图标仅展示不可拖走）；未装 Mod 的玩家自动使用文字列表与命令操作。
+- **图形界面与文字双端**：装了配套 [Visor](/plugins/visor) 客户端 Mod 且服务端合并了模板时自动打开 2D 收件箱，每单明细页最多展示 4 项（预览图标仅展示不可拖走）；允许无模组登录的服务器使用文字列表回退。玩家可点击「领取首项」，未筛选的列表还可点击翻页和刷新。点击领取时会核对本人订单和显示时的版本。
 - **分次领取与自由翻页**：领取总是从标记为「当前」的一项开始，取完自动推进下一项。玩家可选择「领 1 件」「领当前项」或输入不超过余量的自定义数量。领取期间仍可自由翻页、切换详情和查看其他订单，上一轮交付完成后即可发起下一次领取。
-- **背包满时怎么处理（`overflow`）**：领取时先合并到同类堆叠再放入空格；仍有余量时，默认 `overflow: drop` 在脚下生成掉落物，改为 `overflow: retain` 则把余量继续保留在邮箱（若掉落被其他插件拦截或超出单次 `max-drop-stacks` 上限，未交付部分仍安全保留）。
+- **满包举例**。使用 `retain` 时，领取 9 件但只放得下 3 件，剩下 6 件仍在原单中。显式选择 `drop` 时，成功落地就视为已领取。
 - **筛选与批量领取**：支持按来源插件（同源）和分组（同组）筛选，命令中用 `*` 表示不限；例如：
   - `/parcel open 1 * fortune`：查看 Fortune 暂存的奖品。
   - `/parcel list 1 INVENTORY_FULL crucible`：查看 Crucible 因背包满而暂存的装备（离线投递分组为 `PLAYER_OFFLINE`）。
   - `/parcel batch`：按页内顺序轮流尝试领取本页各单首项（最多尝试 64 次；期间新到的订单不加入，某项未取完时跳过该单保留余量）。
+
+## 让玩家从导航打开收件箱
+
+安装 Visor 与支持导航的 Parcel，开启 `ui.visor-enabled`。在已有的 `plugins/Visor/config.yml` 的 `navigation.entries` 列表中追加以下一项，保留其他入口和按键配置。
+
+```yaml
+- id: parcel:open
+  label: 收件箱
+  permission: parcel.use
+  help:
+    - 错过通知后可从这里重新查看待领物品。
+```
+
+导航目标使用 `visor:open`，按键可设为 `key.keyboard.k`，书本入口可设为 `BOOK`。需要背包侧栏直达时，在每个已启用的背包附件模板中增加按钮，设置 `eventId` 为 `parcel:open`。重启后用普通玩家测试，关闭通知、重新登录，确认可以打开本人的订单。撤销权限后应无法打开或领取。未安装 Parcel 的服务器请勿添加该按钮。
 
 ## 启用 Visor 图形收件箱与自定义来源名称
 
@@ -63,7 +77,7 @@ ui:
 | 配置项 | 默认值 | 说明 |
 | --- | ---: | --- |
 | `capacity-per-player` | `256` | 每位玩家的活动待领订单上限（满箱后新投递会被拒绝） |
-| `overflow` | `drop` | 领取时背包满的处理方式：`drop` 掉落在脚下、`retain` 将余量留在邮箱 |
+| `overflow` | `retain` | 领取时背包满的处理方式：`drop` 掉落在脚下、`retain` 将余量留在邮箱 |
 | `max-drop-stacks` | `64` | 每次领取每项最多生成的掉落物堆数（范围 `1..256`，超额部分保留在邮箱） |
 | `max-requests` | `128` | 新请求准入并发上限 |
 | `callbacks-per-tick` / `budget-micros` | `16` / `750` | 每 tick 回调数上限与主线程软预算（微秒） |

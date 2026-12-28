@@ -53,6 +53,20 @@ sources:
 场次正在统计伤害或结算期间，执行 `/fortune reload` 会被拒绝以保护本轮结算；等待本轮结束后再重新重载即可。
 :::
 
+## 同一场战斗怎样记个人进度 {#progress}
+
+以本页的 `demo:encounter` 为例。保留伤害统计和奖池配置，再把下面三项配成一组。
+
+1. 在 Habitat 的 `example:encounter` 事件顶层同时设置 `reliable-emits: [example:won]` 和 `consumer-progress: [example:won]`。已有其他信号时追加到列表。
+2. 在 Fortune 的 `sources.demo:encounter` 下，与 `emit` 同级增加 `progress-trigger: example:participated`。
+3. 在 [Charter 成就](/plugins/charter) 中设置一条条件 `cleared: { trigger: "example:participated", target: 1 }`。开场前检查三处配置，触发器须已注册。
+
+默认只在本轮参与者中核对有效贡献。若需要纳入在区域外造成有效伤害的玩家，可在来源处设置 `candidates: contributors`。锁定参战名单的场次始终受名单限制。仅站在附近或者只统计时长，都无法满足这里的个人贡献要求。
+
+如果服务端已经注册并验证了具体动作，可在同一来源增加 `contribution-facts: [verified.mechanism.rescue]`。将示例名换成实际来源和动作名。玩家有效救援但伤害为零时也能记进度，示例奖池的 `score > 0` 仍只发给有伤害的玩家。仅添加这个配置不会自动识别救援。
+
+玩家离线后仍可记账。进度、发奖和领取分别确认，重试沿用原场次的回执。统计缺失时先核对原单，避免手工重复发放。
+
 ## 四种分配模式与可用变量
 
 `distributions` 中的 `grants` 列表支持四种发放模式，并可在 `when` 中使用 `score`（得分）、`share`（占总分比例）和 `rank`（排名，从 1 开始，同分按玩家 UUID 稳定排序）：

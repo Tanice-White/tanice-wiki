@@ -42,6 +42,12 @@ achievements:
 Charter 不在解锁时直接跑控制台命令（写入 `rewards.commands` 会在加载时报错），解锁只负责赋予资格与弹窗提示。装备穿戴、技能施放、合成配方与后续内容门禁都直接通过 `ach:` 或 `cap:` 资格控制。
 :::
 
+## 离线进度与备份
+
+接入[个人结算](/plugins/fortune-events#progress)后，玩家在场次结束前离线也能收到已确认的进度。同一玩家的同一张回执只处理一次，重置成就不会让旧回执再次生效。
+
+备份或恢复时，请同时保存 Tenon 中同一时点的 `charter` 和 `charter_progress`。单独回滚回执可能造成重复记账。
+
 ## 三种门禁前缀的区别（Crucible / Impulse / CraftRite 通用）
 
 在装备、技能或配方的 `permission:` 字段里，前缀决定了判断方式：
