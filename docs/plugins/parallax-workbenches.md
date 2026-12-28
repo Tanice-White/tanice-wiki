@@ -24,15 +24,14 @@ next:
 - **内置实时模拟数据面板**：底栏支持直接导入插件的 `.bindings.json` 声明文件并自动标出绑定类型冲突。无需进游戏即可在本地实时拖动数值范围滑块、切换布尔开关、修改颜色/文本/物品图标/实体引用/冷却倒计时（毫秒）与动态列表条数，即时验证 `textTemplate`、`visibleWhen` 与进度条表现。
 - **贴图缺失检查与多工程合包导出**：自动扫描并标红缺失或损坏的贴图、精灵图集（`textures/gui/sprites/`）与字体引用；返回工程库勾选多个 2D 工程，点击 **合包导出 2D 样式** 即可一次性生成完整的 `styles/` 清单与变体目录。
 
-### 生成天赋树和装备页 {#business-pages}
+### 给现有页面添加动态按钮 {#business-pages}
 
-先在服上配置 [Mastery 天赋节点](/plugins/mastery#tree)或 [Custody 固定位置](/plugins/custody#unlock-slot)。分别重载成功后，从对应插件目录复制 `visor-capabilities.json` 到本地，保留插件目录名以免两个同名文件互相覆盖。
+1. 打开 Visor 交互窗口工程，选中按钮。检查器的 **玩家指令** 可分别配置左键、右键和两个 Shift 手势。原有按钮已经绑定事件或本地动作时，点击 **切换为指令** 会移除原绑定。先保存工程副本。
+2. 只打开菜单时填 `/mastery open` 或 `/custody open`。要让同一个位置显示具体对象，在数据源填写 `mastery.nodes`，对象 KEY 填 [Mastery 已公开的节点](/plugins/mastery#tree)。左键填 `/mastery choose {row.key}`，右键填 `/mastery revoke {row.key}`。两条都是实际操作，需要确认流程时改用 `/mastery open`。
+3. 制作饰品按钮时换成 `custody.slots` 与[真实槽地址](/plugins/custody#unlock-slot)。用 `/custody exchange {row.key} {row.revision}` 交换主手。要拿起或拖分真实物品，仍须使用业务插件打开的槽位容器。
+4. 点击 **＋ 下一条指令** 可排执行顺序。仅在目标支持[业务回执](/plugins/visor#receipts)时勾选等待。离线预演只展示命令和模拟值。导出后把样式合入服务端 `plugins/Visor/styles/`，贴图和字体合入客户端资源包。执行 `/visor reload`，用普通玩家核对实际效果。
 
-1. 为每个页面单独新建 Visor 空白交互窗口，在默认页的 **检查器 → 界面** 导入对应清单。
-2. 点 **生成天赋树** 或 **生成装备页**。天赋树检查前置与分支位置，装备页核对固定地址和翻页格。移动控件后，保留查看详情、确认与返回动作，锁定的装备仍要能取回。
-3. 使用示例配套资源包核对贴图和字体，校验并保存。与导航入口一同合包导出，检查目标预设的 `screen:mastery` 和 `custody:storage`。备份后合入服务端 `plugins/Visor/styles/`，保留无关页面。执行 `/visor reload`，进入游戏实测选择、撤销和取回。
-
-离线预览用模拟数据。调整节点 ID、树中显示的节点或固定位置后，请重新导入最新清单，校验绑定和动作再导出。
+对象绑定可添加到非空页，保留原有位置和显式字段绑定。修改业务定义后由服务端重新提供数据。编辑游戏内新建的小型按钮页参见[游戏内编辑](/plugins/visor#editor)。
 
 ## CraftRite 仪式与配方工作台 {#craftrite-仪式与配方工作台}
 

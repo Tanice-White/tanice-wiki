@@ -43,6 +43,8 @@ arcane_workbench:
 
 ## 自定义 Visor 2D 皮肤与超大滚动工坊
 
+开始和取消按钮可分别绑定 `/craftrite work start` 与 `/craftrite work cancel`。玩家需要 `craftrite.work`，只能操作本人当前打开的工坊。请求已派发不保证生产完成，进度和物品以工坊状态为准。真实投入与取出仍须使用工坊槽位。
+
 ### 普通工坊（9 至 54 格）
 
 装了同版本 [Visor](/plugins/visor) 客户端 Mod 且在 `plugins/Visor/styles/` 合并了对应界面（如 `screen:arcane_workbench`）时，工坊自动显示 2D 皮肤；未安装 Mod 或模板槽位不匹配时自动回退原版箱子。从背包 Shift 点击时按矩阵槽顺序填入，再尝试容器槽；拖分会跳过成品槽；双击可收集同类物品（若工坊已锁定或会触及装饰槽，服务端会自动取消收集）。

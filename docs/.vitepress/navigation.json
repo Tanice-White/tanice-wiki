@@ -4,10 +4,11 @@
       "key": "key.keyboard.k",
       "item": "BOOK",
       "attachment": "attach:accessories",
-      "target": "visor:open",
+      "target": "/visor menu",
       "entries": [
         {
-          "id": "charter:open",
+          "id": "charter",
+          "command": "/charter menu",
           "label": "成就",
           "permission": "charter.menu",
           "help": [
@@ -17,27 +18,30 @@
           ]
         },
         {
-          "id": "mastery:open",
+          "id": "mastery",
+          "command": "/mastery open",
           "label": "成长",
           "permission": "mastery.use",
           "help": [
             "每次合格采集增加 2 点经验。",
-            "翻页查看能力，先预览再确认。",
+            "点节点或翻页查看，先预览再确认。",
             "guard 加生命，power 加攻击，二选一。"
           ]
         },
         {
-          "id": "custody:open",
+          "id": "custody",
+          "command": "/custody open",
           "label": "保管",
           "permission": "custody.use",
           "help": [
-            "用主手存取，或选取两个位置互换。",
-            "再次选取原位可取消。",
+            "点格拿放，原版菜单用主手存取。",
+            "点名称跨页互换，再点原位取消。",
             "矿工资格额外开放两格。"
           ]
         },
         {
-          "id": "help:open",
+          "id": "help",
+          "command": "/visor guide",
           "label": "帮助"
         }
       ]
@@ -79,6 +83,8 @@
       },
       "nodes": {
         "guard": {
+          "title": "坚守",
+          "description": "最大生命增加 2 点",
           "skill": "mining",
           "level": 1,
           "group": "path",
@@ -88,6 +94,8 @@
           }
         },
         "power": {
+          "title": "强攻",
+          "description": "攻击增加 1 点",
           "skill": "mining",
           "level": 1,
           "group": "path",
@@ -98,6 +106,10 @@
         }
       }
     },
+    "tree": [
+      "guard",
+      "power"
+    ],
     "achievement": {
       "category": "mine",
       "title": "初见铁矿",
@@ -164,6 +176,7 @@
           "bindText custody:row_5",
           "bindText custody:selected",
           "bindText custody:status",
+          "bindText mastery.mining.level",
           "bindTooltip custody:page",
           "bindTooltip custody:row_0",
           "bindTooltip custody:row_1",
@@ -173,6 +186,16 @@
           "bindTooltip custody:row_5",
           "bindTooltip custody:selected",
           "bindTooltip custody:status",
+          "bindTooltip mastery.mining.level",
+          "bindValue charter:completion_range",
+          "bindVisible custody:writable_0",
+          "bindVisible custody:writable_1",
+          "bindVisible custody:writable_2",
+          "bindVisible custody:writable_3",
+          "bindVisible custody:writable_4",
+          "bindVisible custody:writable_5",
+          "command /charter menu",
+          "command /mastery open",
           "eventId custody:next",
           "eventId custody:prev",
           "eventId custody:select_0",
@@ -181,13 +204,6 @@
           "eventId custody:select_3",
           "eventId custody:select_4",
           "eventId custody:select_5",
-          "eventId custody:swap_0",
-          "eventId custody:swap_1",
-          "eventId custody:swap_2",
-          "eventId custody:swap_3",
-          "eventId custody:swap_4",
-          "eventId custody:swap_5",
-          "eventId visor:back",
           "slotAddress custody:row_0",
           "slotAddress custody:row_1",
           "slotAddress custody:row_2",
@@ -236,34 +252,51 @@
         "default": [
           "bindText charter:description",
           "bindText charter:grants",
+          "bindText charter:node.n0.state",
+          "bindText charter:node.n0.title",
           "bindText charter:page",
           "bindText charter:progress",
           "bindText charter:requires",
           "bindText charter:title",
           "bindTooltip charter:description",
           "bindTooltip charter:grants",
+          "bindTooltip charter:node.n0.state",
+          "bindTooltip charter:node.n0.title",
           "bindTooltip charter:page",
           "bindTooltip charter:progress",
           "bindTooltip charter:requires",
           "bindTooltip charter:title",
+          "bindVisible charter:node.n0.focused",
+          "bindVisible charter:node.n0.visible",
+          "eventId charter:focus.n0",
           "eventId charter:next",
           "eventId charter:previous",
-          "eventId charter:refresh",
-          "eventId help:open",
-          "eventId visor:back"
+          "eventId charter:refresh"
         ]
       },
       "screen:mastery": {
         "default": [
           "bindText mastery:action",
           "bindText mastery:benefit",
+          "bindText mastery:description",
+          "bindText mastery:node.guard.state",
+          "bindText mastery:node.guard.title",
+          "bindText mastery:node.power.state",
+          "bindText mastery:node.power.title",
           "bindText mastery:page",
+          "bindText mastery:points",
           "bindText mastery:progress",
           "bindText mastery:requirements",
           "bindText mastery:status",
           "bindText mastery:title",
           "bindTooltip mastery:benefit",
+          "bindTooltip mastery:description",
+          "bindTooltip mastery:node.guard.state",
+          "bindTooltip mastery:node.guard.title",
+          "bindTooltip mastery:node.power.state",
+          "bindTooltip mastery:node.power.title",
           "bindTooltip mastery:page",
+          "bindTooltip mastery:points",
           "bindTooltip mastery:progress",
           "bindTooltip mastery:requirements",
           "bindTooltip mastery:status",
@@ -272,10 +305,14 @@
           "bindVisible mastery:confirm",
           "bindVisible mastery:help",
           "bindVisible mastery:next",
+          "bindVisible mastery:node.guard.focused",
+          "bindVisible mastery:node.power.focused",
           "bindVisible mastery:prev",
           "bindVisible mastery:preview",
           "eventId mastery:back",
           "eventId mastery:confirm",
+          "eventId mastery:focus.guard",
+          "eventId mastery:focus.power",
           "eventId mastery:help",
           "eventId mastery:next",
           "eventId mastery:prev",
@@ -284,22 +321,22 @@
       },
       "attach:accessories": {
         "default": [
-          "eventId charter:open",
-          "eventId custody:open",
-          "eventId help:open",
-          "eventId mastery:open"
+          "command /charter menu",
+          "command /custody open",
+          "command /mastery open",
+          "command /visor guide"
         ],
         "shadow_pixel": [
-          "eventId charter:open",
-          "eventId custody:open",
-          "eventId help:open",
-          "eventId mastery:open"
+          "command /charter menu",
+          "command /custody open",
+          "command /mastery open",
+          "command /visor guide"
         ],
         "arcane_scroll": [
-          "eventId charter:open",
-          "eventId custody:open",
-          "eventId help:open",
-          "eventId mastery:open"
+          "command /charter menu",
+          "command /custody open",
+          "command /mastery open",
+          "command /visor guide"
         ]
       }
     }
@@ -307,37 +344,8 @@
   "manifests": [
     {
       "version": 1,
-      "owner": "visor",
-      "entries": {
-        "visor:open": "",
-        "help:open": "",
-        "visor:back": ""
-      },
-      "pages": [
-        {
-          "id": "attach:accessories",
-          "fallback": "服主配置的主手物品右键打开原版导航",
-          "pagination": "无",
-          "fields": {},
-          "actions": {
-            "visor:open": {},
-            "help:open": {},
-            "visor:back": {}
-          },
-          "slots": {},
-          "reasons": [
-            "入口未启用",
-            "没有权限"
-          ]
-        }
-      ]
-    },
-    {
-      "version": 1,
       "owner": "mastery",
-      "entries": {
-        "mastery:open": "screen:mastery"
-      },
+      "entries": {},
       "pages": [
         {
           "id": "screen:mastery",
@@ -383,9 +391,7 @@
     {
       "version": 1,
       "owner": "custody",
-      "entries": {
-        "custody:open": "custody:storage"
-      },
+      "entries": {},
       "pages": [
         {
           "id": "custody:storage",
@@ -437,27 +443,57 @@
           "slots": {
             "custody:row_0": [
               "shift",
-              "number-key"
+              "number-key",
+              "move-all",
+              "move-half",
+              "move-one",
+              "move-even",
+              "move-single"
             ],
             "custody:row_1": [
               "shift",
-              "number-key"
+              "number-key",
+              "move-all",
+              "move-half",
+              "move-one",
+              "move-even",
+              "move-single"
             ],
             "custody:row_2": [
               "shift",
-              "number-key"
+              "number-key",
+              "move-all",
+              "move-half",
+              "move-one",
+              "move-even",
+              "move-single"
             ],
             "custody:row_3": [
               "shift",
-              "number-key"
+              "number-key",
+              "move-all",
+              "move-half",
+              "move-one",
+              "move-even",
+              "move-single"
             ],
             "custody:row_4": [
               "shift",
-              "number-key"
+              "number-key",
+              "move-all",
+              "move-half",
+              "move-one",
+              "move-even",
+              "move-single"
             ],
             "custody:row_5": [
               "shift",
-              "number-key"
+              "number-key",
+              "move-all",
+              "move-half",
+              "move-one",
+              "move-even",
+              "move-single"
             ]
           },
           "reasons": [
@@ -474,9 +510,7 @@
     {
       "version": 1,
       "owner": "charter",
-      "entries": {
-        "charter:open": "screen:achievements"
-      },
+      "entries": {},
       "pages": [
         {
           "id": "screen:achievements",
@@ -489,24 +523,85 @@
             "charter:requires": "text",
             "charter:grants": "text",
             "charter:page": "text",
-            "charter:completed_count": "count",
-            "charter:total_count": "count",
-            "charter:points": "count",
-            "charter:completion_range": "range"
+            "charter:node.n0.title": "text",
+            "charter:node.n0.state": "text",
+            "charter:node.n0.visible": "bool",
+            "charter:node.n0.focused": "bool",
+            "charter:node.n1.title": "text",
+            "charter:node.n1.state": "text",
+            "charter:node.n1.visible": "bool",
+            "charter:node.n1.focused": "bool",
+            "charter:node.n2.title": "text",
+            "charter:node.n2.state": "text",
+            "charter:node.n2.visible": "bool",
+            "charter:node.n2.focused": "bool",
+            "charter:node.n3.title": "text",
+            "charter:node.n3.state": "text",
+            "charter:node.n3.visible": "bool",
+            "charter:node.n3.focused": "bool"
           },
           "actions": {
             "charter:previous": {},
             "charter:next": {},
-            "charter:refresh": {}
+            "charter:refresh": {},
+            "charter:focus.n0": {},
+            "charter:focus.n1": {},
+            "charter:focus.n2": {},
+            "charter:focus.n3": {}
           },
           "slots": {},
           "reasons": [
             "尚缺前置",
             "未授权",
             "暂无可见成就"
+          ],
+          "nodes": [
+            {
+              "id": "n0",
+              "title": "n0",
+              "description": "",
+              "prefix": "charter:node.n0.",
+              "action": "charter:focus.n0",
+              "links": [
+                "n1",
+                "n2"
+              ]
+            },
+            {
+              "id": "n1",
+              "title": "n1",
+              "description": "",
+              "prefix": "charter:node.n1.",
+              "action": "charter:focus.n1",
+              "links": []
+            },
+            {
+              "id": "n2",
+              "title": "n2",
+              "description": "",
+              "prefix": "charter:node.n2.",
+              "action": "charter:focus.n2",
+              "links": [
+                "n3"
+              ]
+            },
+            {
+              "id": "n3",
+              "title": "n3",
+              "description": "",
+              "prefix": "charter:node.n3.",
+              "action": "charter:focus.n3",
+              "links": []
+            }
           ]
         }
-      ]
+      ],
+      "publicFields": {
+        "charter:completed_count": "count",
+        "charter:total_count": "count",
+        "charter:points": "count",
+        "charter:completion_range": "range"
+      }
     }
   ]
 }

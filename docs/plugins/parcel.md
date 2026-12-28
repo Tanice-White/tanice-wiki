@@ -30,17 +30,20 @@ Parcel 是全生态通用的**玩家暂存收件箱与防丢交付系统**。无
 
 ## 让玩家从导航打开收件箱
 
-安装 Visor 与支持导航的 Parcel，开启 `ui.visor-enabled`。在已有的 `plugins/Visor/config.yml` 的 `navigation.entries` 列表中追加以下一项，保留其他入口和按键配置。
+在 `plugins/Visor/config.yml` 的 `navigation.entries` 列表中追加一项，保留其他入口。`id` 只需在本菜单内唯一。
 
 ```yaml
-- id: parcel:open
+- id: inbox
   label: 收件箱
+  command: "/parcel open"
   permission: parcel.use
   help:
     - 错过通知后可从这里重新查看待领物品。
 ```
 
-导航目标使用 `visor:open`，按键可设为 `key.keyboard.k`，书本入口可设为 `BOOK`。需要背包侧栏直达时，在每个已启用的背包附件模板中增加按钮，设置 `eventId` 为 `parcel:open`。重启后用普通玩家测试，关闭通知、重新登录，确认可以打开本人的订单。撤销权限后应无法打开或领取。未安装 Parcel 的服务器请勿添加该按钮。
+将 `navigation.target` 设为 `/visor menu`。需要背包侧栏直达时，在附件按钮写 `"on":{"left":"/parcel open"}`。重启后用普通玩家测试，关闭通知、重新登录，确认可以打开本人的订单。撤销权限后应无法打开或领取。
+
+自绘列表可绑定 `data:parcel.inbox`。推荐绑定 `/parcel take {row.key} {row.revision}` 并核对玩家所见版本。聊天中可用 `/parcel claim <投递ID> [数量]`。不要用行号代替投递 ID。可为领取步骤开启[等待业务结果](/plugins/visor#receipts)。部分领取或结果不明时，先核对余量与背包，禁止自动重复派发。
 
 ## 启用 Visor 图形收件箱与自定义来源名称
 

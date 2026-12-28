@@ -26,7 +26,7 @@ next:
 | [MythAttr](/plugins/mythattr) | 自定义属性、派生公式、蓝条/体力条与动态回复、自定义 Buff、原版药水接管 | Tenon | Visor |
 | [Charter](/plugins/charter) | 自定义成就、条件进度、游戏资格（`ach:` / `cap:`）与限时授权 | Tenon | Impulse、Crucible、CraftRite、Habitat、Visor |
 | [Lineage](/plugins/lineage) | 划分阵营与外交关系，防止技能误伤队友、让召唤物自动索敌 | Tenon | MythAttr、Impulse、Habitat |
-| [Impulse](/plugins/impulse) | 主动技能、伤害规则与战斗附魔、扇形/弹道/法阵、浮游剑阵与触发规则 | Tenon、MythAttr、Lineage | Charter、Crucible、Visor、Parallax、WorldGuard |
+| [Impulse](/plugins/impulse) | 主动技能、伤害规则与战斗附魔、扇形/弹道/法阵、浮游剑阵与触发规则 | Tenon、MythAttr、Lineage、Parallax | Charter、Crucible、Visor、WorldGuard |
 | [Crucible](/plugins/crucible) | 自定义武器、防具、消耗品、模板继承、原生手感组件、多形态与序列帧 | Tenon、MythAttr | Impulse、Charter、Parcel |
 | [CraftRite](/plugins/craftrite) | 多方块/实体祭坛仪式、超大滚动矩阵工坊、原版工作台/熔炉/切石机/锻造台扩展 | Tenon | Crucible、Charter、MythAttr、Parcel、Habitat、Visor、Parallax、VaultUnlocked、WorldGuard |
 | [Fortune](/plugins/fortune) | 加权与保底奖池、原版掉落改写、按事件有效伤害/参与时长公平分配战利品 | Tenon | Crucible、Parcel、Habitat、Impulse、Charter、Visor、Parallax、VaultUnlocked、WorldGuard |

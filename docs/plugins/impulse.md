@@ -14,6 +14,10 @@ Impulse 负责主动技能、伤害规则（`damage.yml`）、空间投递、悬
 
 Impulse 里的技能是**通用招式库**，本身不写死绑定某一件武器；具体哪把武器按什么键放哪个技能，统一在 [Crucible 物品规则](/plugins/crucible#给武器绑上技能和战斗效果) 中配置。
 
+## 让玩家从菜单使用技能
+
+Visor 为可选依赖。按需授予默认关闭的 `impulse.input`，菜单按钮执行 `/impulseinput left` 或 `/impulseinput right`，请求本人当前装备的单次技能。客户端协商成功后还可使用 `/impulseinput visor:按键名`。消耗、冷却、按键上下文由 Impulse 复核。不要把管理指令作为普通玩家入口。持续施法和滚轮交互仍依赖实际输入。
+
 ## 写出第一个技能
 
 在 `plugins/Impulse/skills/slash.yml` 中新建一个扇形挥砍：冷却 8 tick、前摇 2 tick、后摇 5 tick，向前方 4 格 100° 扇形最多 5 个敌对目标造成 `1 + attack × 0.5` 点近战伤害并附带击退和微挑空：

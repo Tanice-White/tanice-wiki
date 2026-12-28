@@ -12,6 +12,10 @@ next:
 
 MythAttr 用来给服务器添加自定义 RPG 属性（如攻击力、暴击率、法术强度、冰霜抗性），并决定这些属性之间如何联动、哪些属性需要同步到原版血量和移速上。属性配置都在 `plugins/MythAttr/stats.yml` 中完成。
 
+## 在自定义页面查看个人属性
+
+在 `config.yml` 的 `integrations.catalog` 选择公开字段，通过 [Tenon 数据目录](/plugins/tenon#catalog)读取 `mythattr.hud`。玩家需要 `mythattr.hud.self`，默认开放。修改后执行 `/mythattr reload`，用 `/mythattr lint` 检查注册状态。
+
 ## 添加属性、原版桥接与派生联动
 
 在 `stats:` 下可直接写简写基础值，或展开配置 `base`、`min`、`max`、`vanilla_bridge` 以及 `derivations`：

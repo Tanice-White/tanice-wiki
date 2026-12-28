@@ -14,6 +14,10 @@ Fortune 用来管理服务器里的**奖池抽奖、保底计数、原版掉落�
 
 `pools/`、`rewards/`、`draws/`、`distributions/` 和 `sources/` 均支持任意子目录递归读取 YAML。你可以在同一文件中写多个顶层分组，也可以在对应目录里用顶层 `id` 定义单个对象；对象之间均使用显式 ID 引用。
 
+## 接入抽取按钮
+
+用 `/fortune open <入口>` 查看奖池。自绘列表绑定 `data:fortune.draws`，按钮可执行 `/fortune draw {row.key} 1`，前提是该入口允许单抽。使用[等待结果](/plugins/visor#receipts)时，只有已完成的订单报告成功。受理中、冲突或待核对时，先用 `/fortune history` 和 `/fortune receipt <订单ID>` 查询，重复抽取会创建新订单。
+
 ## 五类配置块速查
 
 | 配置块 | 作用与核心字段 |

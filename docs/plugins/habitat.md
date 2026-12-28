@@ -14,6 +14,10 @@ Habitat 用于组织服务器里的**世界地点、刷怪种群、自然刷怪�
 
 首次启动会在 `plugins/Habitat/` 下创建 `config.yml` 和内容目录。**空配置默认不会生成任何生物，也不会改动原版刷怪**；各目录均支持任意子文件夹递归读取 `.yml` / `.yaml`，移动文件不会改变定义 ID。除地点、生物、种群和事件外，还可通过 `rites/` 接入 CraftRite 仪式触发事件、通过 `views/` 和 `environments/` 配置阶段 3D 特效、局部雾效与 Visor HUD（详见 [事件与容量配置](/plugins/habitat-events)）。
 
+## 接入场景进度
+
+场景 HUD 可使用 [Tenon 数据目录](/plugins/tenon#catalog)中的 `habitat.scenes`。页面只读取当前玩家正在观看的场景，玩家离场后对应数据会撤下。
+
 ## 定义地点（`sites/*.yml`）
 
 地点决定「哪里算一个独立区域」以及「什么时候激活或休眠」。下面是按自然结构起点和按群系网格划分的两个常见写法：

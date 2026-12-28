@@ -16,6 +16,12 @@ Custody 为每个玩家保存独立的物品槽。普通槽可以放一组材料
 
 使用 Java 25 和 Paper 26.1.2 或 26.2，安装 [Tenon](/plugins/tenon)、[MythAttr](/plugins/mythattr)、Crucible 和 Custody，启用 Tenon 数据服务。首次启动后 `plugins/Custody/slots/` 为空，此时有 0 个位置。
 
+## 菜单与数据引用
+
+入口直接执行 `/custody open`。在 [Visor 按钮](/plugins/visor#receipts)中绑定 `custody.slots` 和实际槽地址，命令可填 `/custody exchange {row.key} {row.revision}`。所见版本同时校验保管状态、主手位置和主手物品。切换主手后等待刷新再操作。两格互换使用 `/custody swap <源地址> <目标地址> [所见版本]`。手动输入时可省略版本，按当下状态处理。
+
+数据源最多显示 512 个地址，依次为固定格、普通格、退役格。完整分页与原物取回使用保管菜单。提交完成后才有成功回执。结果待核对时不要再次交换。
+
 ## 存入、换位、取回
 
 新建 `plugins/Custody/slots/storage.yml`，等待定义加载成功后，从[保管页](/player/storage#storage)核对。
@@ -75,7 +81,7 @@ unlocks:
 
 按等级开放可改成 `self.mastery.level.demo >= 2`。按成就开放可让 [Charter](/plugins/charter) 的成就授予 `equipment.extra_slot`，条件改用 `self.capability.equipment.extra_slot`。组名和物品模板保持不变。
 
-在 `plugins/Custody/ui.properties` 写一行 `fixed-slots=demo:ring/3`。执行 `/custody reload`，等加载成功。页面第一行 `custody:row_0` 会固定显示第四格，翻页时也保留。最多固定 5 格，只能填 `slots/` 里已定义的地址，不能重复。要换布局，可在 [Studio 生成装备页](/plugins/parallax-workbenches#business-pages)。
+在 `plugins/Custody/ui.properties` 写一行 `fixed-slots=demo:ring/3`。执行 `/custody reload`，等加载成功。页面第一行 `custody:row_0` 会固定显示第四格，翻页时也保留。最多固定 5 格，只能填 `slots/` 里已定义的地址，不能重复。要换布局，可在 [Studio 绑定槽位按钮](/plugins/parallax-workbenches#business-pages)。
 
 - 在成长页选择 `north` 并确认。确认第四格开放后，将戒指存入该格。组内已有同模板戒指时，先取出再测试。
 - 改选 `south` 后，戒指应停止提供装备效果。回到保管页，物品留在原位，可空手取回。因示例模板允许主手生效，核对属性时先切到空手。

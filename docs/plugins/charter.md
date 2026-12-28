@@ -14,6 +14,10 @@ next:
 
 Charter 专门负责**自定义成就、条件进度、解锁展示与游戏资格（`ach:` / `cap:`）**。行政命令权限、权限组继承与通配符继续由 Bukkit 或 LuckPerms 管理——Charter 不会修改你的现有权限组配置，存档通过 [Tenon](/plugins/tenon) 自动保存与跨服同步。
 
+## 菜单和进度
+
+按钮可直接执行 `/charter menu`。在[自定义列表](/plugins/visor#receipts)中使用 `data:charter.achievements`，仅显示该玩家可查看的成就。进度和隐藏规则由 Charter 判定。
+
 ## 写一条自定义成就（`achievements/*.yml`）
 
 首次启动会在 `plugins/Charter/` 下创建 `config.yml` 和空的 `achievements/` 目录（空目录不自动启用示例）。你可以按副本或章节建任意子目录存放 `.yml` / `.yaml`：

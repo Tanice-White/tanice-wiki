@@ -12,6 +12,26 @@ next:
 
 Tenon 是全套插件的公共基础前置。对服主和配置作者而言，平时最常打交道的是三件事：**切换单服或群组数据库存档**、在 `conditions/` 写**全生态复用的共享命名条件**，以及查阅通用的**公式语法**。
 
+## 公开数据与可选命令回执 {#catalog}
+
+服主使用[动态按钮](/plugins/visor#receipts)时不需要为每个页面配置数据库。Tenon 提供当前服务器内的只读目录。数据源由业务插件按查看者授权，玩家不能指定另一名玩家来读私有数据。目录不自动推送到其他服务器，也不会替代条件判定和原始账本。
+
+| 数据源 | 页面用途 | 需要注意 |
+| --- | --- | --- |
+| [`mastery.nodes`](/plugins/mastery#tree) | 天赋、费用、前置关系 | 只包含公开节点，已选与生效分开 |
+| [`charter.achievements`](/plugins/charter) | 成就列表 | 只发布玩家可见项 |
+| [`custody.slots`](/plugins/custody) | 个人物品保管 | 交换用所见版本，最多 512 行 |
+| [`parcel.inbox`](/plugins/parcel) | 收件箱 | 使用投递 ID，领取前核对修订 |
+| [`fortune.draws`](/plugins/fortune) | 奖池列表 | 有使用资格才可查看 |
+| [`mythattr.hud`](/plugins/mythattr) | 个人属性 | 仅公开管理员选定的字段 |
+| [`habitat.scenes`](/plugins/habitat) | 场景进度 | 仅当前观众可见 |
+
+### 插件作者接入
+
+在 Paper 主线程从 `ServicesManager` 获取 `io.tanice.tenon.api.data.DataCatalog`。`register(source, provider)` 注册按玩家读取的内存快照，返回的句柄在停用时关闭。每行由稳定且唯一的 KEY 和只读字符串字段组成，KEY 可包含冒号和斜杠。`invalidate(source, viewer)` 通知该玩家重读，公共定义变更时 viewer 传 `null`。消费者用 `watch` 登记失效通知，离开页面要关闭订阅。只取可见数据，控制行数。不得在快照读取时查库。数字和布尔条件仍由 `ConditionService` 计算。
+
+普通玩家命令可直接派发。要让调用方等到真实业务结果，命令处理器在入口用 `CommandReceipts.claim(actor, label, args)` 领取当前调用的可选句柄。异步写入结束后完成一次，成功报 `SUCCESS`，确定拒绝报 `FAILURE`，部分完成报 `PARTIAL`，无法确认报 `UNKNOWN`。没有领取时派发成功只表示 `SENT`。聊天直接执行命令也要正常处理。任务调度成功和聊天提示都不能证明业务已经提交。
+
 ## 单服存档与群组同步（`data.yml`）
 
 服务端只需安装一份 `Tenon.jar`（存档与条件能力已包含在内）。只需要修改 `plugins/Tenon/data.yml` 这一个文件，即可在单服、群组或本地文件存档之间切换，其他插件的配置无需改动（修改存储后需重启生效）：

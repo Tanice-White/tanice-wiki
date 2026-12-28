@@ -106,7 +106,7 @@ nodes:
     stats: {max_hp: 2}
 ```
 
-1. 在 `plugins/Mastery/config.yml` 根级设置 `tree-nodes: [origin, north, south, finish]`。服主执行 `/mastery reload`，等加载成功。要显示整棵树，请在 [Studio 生成成长页](/plugins/parallax-workbenches#business-pages)并配置 `mastery:open` 入口。保留原版菜单时也能逐项翻页。
+1. 在 `plugins/Mastery/config.yml` 根级设置 `tree-nodes: [origin, north, south, finish]`。服主执行 `/mastery reload`，等加载成功。玩家执行 `/mastery open` 打开成长页。自定义页面可在 [Studio 绑定动态对象](/plugins/parallax-workbenches#business-pages)，数据源填 `mastery.nodes`，KEY 选已公开节点。`selected` 表示已选，`active` 表示当前生效。
 2. 升至一级，`origin` 自动生效。点 `north` 查看详情，预览后确认花 1 点。要实际开放戒指位，继续配置 [Custody 的单格条件](/plugins/custody#unlock-slot)。改选同组的 `south` 会退回 `north` 的 1 点再支付新选择，原来的戒指位随之锁定。
 3. 升至二级，两个分支任一生效即可再花 1 点激活 `finish`。撤销分支后 `finish` 暂停生效，仍占 1 点。想退回这 1 点就再撤销 `finish`。
 

@@ -37,6 +37,7 @@ next:
 
 | 指令 | 作用 | 权限 |
 | --- | --- | --- |
+| `/impulseinput left`、`/impulseinput right` | 请求本人已装备的单次技能 | `impulse.input` |
 | `/impulse help` | 查看完整指令帮助 | `impulse.inspect` |
 | `/impulse status [player]` | 查看全局运行状态或指定玩家的动作诊断 | `impulse.inspect` |
 | `/impulse lint` | 检查磁盘配置是否合法（不影响当前运行配置） | `impulse.inspect` |
@@ -81,6 +82,7 @@ next:
 
 | 指令 | 作用 | 权限 |
 | --- | --- | --- |
+| `/mastery open` | 打开成长菜单 | 玩家 |
 | `/mastery show` | 查看经验、等级、节点与强化次数 | 玩家 |
 | `/mastery choose <节点>` | 选择节点，替换同组旧选择 | 玩家 |
 | `/mastery revoke <节点>` | 撤销选择 | 玩家 |
@@ -100,7 +102,7 @@ next:
 | 指令 | 作用 | 权限 |
 | --- | --- | --- |
 | `/custody list [页]` | 查看槽位和待取回物品，每页 10 行 | `custody.use` |
-| `/custody open` | 打开配套 Visor 界面 | `custody.use` |
+| `/custody open` | 打开保管菜单，配套界面不可用时使用原版菜单 | `custody.use` |
 | `/custody exchange <位置>` | 交换主手整组物品与目标槽，空手可取出 | `custody.use` |
 | `/custody swap <位置一> <位置二>` | 交换两个位置 | `custody.use` |
 | `/custody reload` | 等待在途写入完成后切换槽位定义 | `custody.admin` |
@@ -238,6 +240,9 @@ Strata 的世界数据包在开服阶段生效，服内仅提供预编译命令�
 
 | 指令 | 作用 | 权限 |
 | --- | --- | --- |
+| `/visor menu`、`/visor guide` | 打开导航或本服帮助 | 玩家 |
+| `/visor open <页面>`、`/visor back` | 打开公开交互窗口或返回 | 已连接客户端的玩家 |
+| `/visor edit <页面名>` | [游戏内编辑简单按钮页](/plugins/visor#editor) | 玩家持有 `visor.manage` |
 | `/visor help` | 查看完整命令帮助 | `visor.inspect` |
 | `/visor status [player]` | 查看全局运行状态或指定玩家的客户端连接状态 | `visor.inspect` |
 | `/visor lint` | 检查样式包与配置一致性 | `visor.inspect` |
