@@ -346,6 +346,8 @@
           "fields": {
             "mastery:title": "text",
             "mastery:progress": "text",
+            "mastery:points": "text",
+            "mastery:description": "text",
             "mastery:benefit": "text",
             "mastery:requirements": "text",
             "mastery:status": "text",
@@ -389,7 +391,14 @@
           "id": "custody:storage",
           "fallback": "原版保管菜单",
           "pagination": "每页六行，可跨页选择互换",
+          "slotLabels": {},
           "fields": {
+            "custody:writable_0": "bool",
+            "custody:writable_1": "bool",
+            "custody:writable_2": "bool",
+            "custody:writable_3": "bool",
+            "custody:writable_4": "bool",
+            "custody:writable_5": "bool",
             "custody:page": "text",
             "custody:status": "text",
             "custody:selected": "text",

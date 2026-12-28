@@ -61,6 +61,57 @@ nodes:
 原版破坏事件无法辨别方块是否天然生成。可在 `iron` 下与 `rate` 同级加入 `window: {millis: 60000, cap: 80}`，限制该来源每个 60 秒窗口的经验收益。需要按有效伤害成长时可参考[霜月圣殿示例](/guide/workflow#growth)。
 :::
 
+## 让玩家在天赋树中分配点数 {#tree}
+
+这是一份独立的配置示例。已安装 Mastery 的 `examples/tree` 时，请只保留一套 `demo` 定义。沉星湖测试服仍按自己的水下行走规则成长。
+
+将以下内容保存到 `plugins/Mastery/definitions/tree.yml`。示例需要 Charter 提供水下步行统计，累计 100 厘米得 1 级，累计 200 厘米得 2 级。游泳不计。
+
+```yaml
+skills:
+  demo:
+    thresholds: [100, 200, 300]
+    points-per-level: 1
+    sources:
+      steps:
+        event: vanilla:walk_under_water_cm
+nodes:
+  origin:
+    skill: demo
+    title: 起点
+    level: 1
+  north:
+    skill: demo
+    title: 分支甲
+    description: 与分支乙互斥
+    level: 1
+    requires: {all: [origin]}
+    group: branch
+    cost: 1
+    stats: {attack: 1}
+  south:
+    skill: demo
+    title: 分支乙
+    level: 1
+    requires: {all: [origin]}
+    group: branch
+    cost: 1
+    stats: {max_hp: 1}
+  finish:
+    skill: demo
+    title: 汇合
+    level: 2
+    requires: {any: [north, south]}
+    cost: 1
+    stats: {max_hp: 2}
+```
+
+1. 在 `plugins/Mastery/config.yml` 根级设置 `tree-nodes: [origin, north, south, finish]`。服主执行 `/mastery reload`，等加载成功。要显示整棵树，请在 [Studio 生成成长页](/plugins/parallax-workbenches#business-pages)并配置 `mastery:open` 入口。保留原版菜单时也能逐项翻页。
+2. 升至一级，`origin` 自动生效。点 `north` 查看详情，预览后确认花 1 点。要实际开放戒指位，继续配置 [Custody 的单格条件](/plugins/custody#unlock-slot)。改选同组的 `south` 会退回 `north` 的 1 点再支付新选择，原来的戒指位随之锁定。
+3. 升至二级，两个分支任一生效即可再花 1 点激活 `finish`。撤销分支后 `finish` 暂停生效，仍占 1 点。想退回这 1 点就再撤销 `finish`。
+
+`points-per-level` 按技能单独计算，`cost` 是选择节点的花费，均默认 0。无组且零花费的节点满足条件自动生效。`requires.all` 要求列出的节点全部生效，`requires.any` 要求至少一个生效。两者可以同时写，不能循环引用。前置失效、降级后点数超支时，先检查已选但未生效的节点，再决定撤销或恢复资格。
+
 ## 消耗物品永久强化
 
 确认 [Crucible](/plugins/crucible) 已定义 `mastery_heart` 后，将下列内容另存为 `plugins/Mastery/definitions/heart.yml`。每次成功强化增加 2 点生命上限，每人最多 3 次。

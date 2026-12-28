@@ -12,4 +12,4 @@
 
 原版用书进入后，清空光标，左击下方快捷栏中要使用的格子切换主手。选有物品的格子存入，选空格取回。
 
-「已锁定」时查看[资格](/player/achievements#achievements)。标为「仅取出」时留空主手。若显示[结果待核对](/player/pending#pending)，先停止操作。
+服主可以把常用位置固定在页首，翻页后以位置编号为准。看到「已锁定」时查看[资格](/player/achievements#achievements)或[成长选择](/player/growth#growth)。标为「仅取出」时留空主手，撤销天赋后仍可从原位置取回物品。若显示[结果待核对](/player/pending#pending)，先停止操作。

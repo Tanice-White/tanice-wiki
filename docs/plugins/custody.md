@@ -64,17 +64,35 @@ example_ring:
 
 让两款插件加载各自的定义。持戒指存入 `demo:ring/0`。模板写组名 `demo:ring`，实际位置带编号。 普通原版装备存入自定义槽不会自动产生原版穿戴效果。
 
+## 天赋生效后增加一个戒指位 {#unlock-slot}
+
+先加载上方 `demo:ring` 组和 `example_ring` 模板，再加载 [Mastery 天赋示例](/plugins/mastery#tree)。在 `rings.yml` 的 `demo:ring` 内与 `count` 同级加入下段。零起点编号 `3` 指第四格，前三格保持开放。
+
+```yaml
+unlocks:
+  3: 'self.mastery.active.north'
+```
+
+按等级开放可改成 `self.mastery.level.demo >= 2`。按成就开放可让 [Charter](/plugins/charter) 的成就授予 `equipment.extra_slot`，条件改用 `self.capability.equipment.extra_slot`。组名和物品模板保持不变。
+
+在 `plugins/Custody/ui.properties` 写一行 `fixed-slots=demo:ring/3`。执行 `/custody reload`，等加载成功。页面第一行 `custody:row_0` 会固定显示第四格，翻页时也保留。最多固定 5 格，只能填 `slots/` 里已定义的地址，不能重复。要换布局，可在 [Studio 生成装备页](/plugins/parallax-workbenches#business-pages)。
+
+- 在成长页选择 `north` 并确认。确认第四格开放后，将戒指存入该格。组内已有同模板戒指时，先取出再测试。
+- 改选 `south` 后，戒指应停止提供装备效果。回到保管页，物品留在原位，可空手取回。因示例模板允许主手生效，核对属性时先切到空手。
+- `custody:writable_0` 可用于显示存入提示。失去资格也应保留取回入口。身份、物品类型、同种上限与互斥仍由服务器复核。
+
 ## 解锁与组合规则
 
 | 字段 | 规则 |
 | --- | --- |
 | `unlock` | Tenon 布尔条件。使用 [Charter](/plugins/charter) 资格时可写 `self.capability.citadel.tier2` |
+| `unlocks` | 逐格条件。未声明的位置无额外条件。组条件和连续占用范围内的全部条件都要通过。 |
 | `requires` | 例如 `['demo:ring']`。每个前置组都要有符合规则的物品，组合未齐时允许先存放 |
 | `excludes` | 互斥组列表，任一侧已有物品时阻止另一侧放入 |
 | `span` | 连续占位数，默认 1。占多格时只保存一份物品，操作起始位置 |
 | `allow` | 支持精确 ID、命名空间通配与标签。`'#ring'` 需要引号，避免 YAML 将其视作注释 |
 
-删除组、缩容或失去资格后，物品仍保留在原地址。在保管页翻到列表末尾，在线存活且未进入旁观模式的玩家可凭 `custody.use` 空手取回。
+失去资格后物品仍在原地址，继续计入同种上限与互斥检查。删除组或缩容前先更新固定地址，受影响的已存物品可在列表末尾找到。玩家凭 `custody.use` 在生存模式下空手取回。
 
 ## 诊断与管理
 
