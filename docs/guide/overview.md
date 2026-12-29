@@ -2,7 +2,7 @@
 title: 安装与目录结构
 prev: false
 next:
-  text: 综合示例与接入
+  text: 从零配置综合示例
   link: /guide/workflow
 ---
 

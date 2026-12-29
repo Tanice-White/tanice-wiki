@@ -1,5 +1,5 @@
 ---
-title: 综合示例与接入
+title: 从零配置综合示例
 prev:
   text: 安装与目录结构
   link: /guide/overview
@@ -8,41 +8,9 @@ next:
   link: /guide/commands
 ---
 
-# 综合示例与接入
+# 从零配置综合示例
 
-下文为独立的 Studio 采矿示例。[沉星湖测试服](/player/start#start)按水下步行计算成长，另有[收件箱可选接法](/plugins/parcel)。两套示例的世界、成长来源与保管位置不同。
-
-## 玩家路线 · 初见铁矿 {#player}
-
-[从背包开始](/player/start#start)，或用普通书右击空气。打开帮助核对本服玩法，先试[存取物品](/player/storage#storage)，再用石镐开采天然普通铁矿石。查看[成就与资格](/player/achievements#achievements)，回到[成长与重选](/player/growth#growth)选定一项收益。遇到问题可查[为什么没有进度](/player/progress#progress)和[操作未确认](/player/pending#pending)。全程无需指令。
-
-## 服主路线 · 接入示例 {#setup}
-
-1. 准备独立存储和干净的 Paper 26.1.2 或 26.2 测试服，使用 Java 25。安装同版本线的 Tenon、MythAttr、Crucible、Charter、Mastery、Custody 和 Visor。保留属性 `max_hp` 和 `attack`。首次生成前设置 `server.properties` 中的 `level-name=fixture`。
-2. 停服时从 Studio 源码 `examples/visor/server/plugins/` 按原目录放入测试服的 `plugins/`，包括 `Visor/styles/`。不要覆盖正式数据。原版保留 `enforce-client: false` 和 Charter 的 `display.vanilla-fallback: true`。模组客户端使用同版 Visor，将 `examples/visor/resource-pack/assets/` 合入客户端资源包。
-3. 在 `Visor/config.yml` 核对 `navigation`。用主手的 `BOOK` 右击空气或按 `key.keyboard.k` 打开 `/visor menu`。背包附件 `attach:accessories` 的按钮用 `on.left` 绑定同一玩家指令。表中权限用于限制导航项显示，目标插件还会复核玩家资格。帮助页用每项的 `help` 文案。
-
-| 入口 | 玩家指令 | 导航权限 |
-| --- | --- | --- |
-| 成长 | `/mastery open` | `mastery.use` |
-| 保管 | `/custody open` | `custody.use` |
-| 成就 | `/charter menu` | `charter.menu` |
-| 帮助 | `/visor guide` | 无 |
-
-新建页面见 [Studio 界面工作台](/plugins/parallax-workbenches#business-pages)，也可以直接修改 [Visor 示例模板](/plugins/visor#journey)。只需改变按钮用途时，直接改玩家指令即可。
-
-### 调整条件与验收
-
-- 修改世界名时，同步更新 `Charter/config.yml` 的 `harvest.generation-worlds`、`Charter/achievements/mine.yml` 的 `match.world` 和 `Mastery/definitions/mine.yml` 的 `sources.iron.worlds`。两个来源均使用 `vanilla:block_harvest`，匹配天然普通铁矿石、生存、合格工具、原版提供方和已复核掉落。无法保证[来源连续](/plugins/charter#harvest)时请清空可信世界。
-- 成就 `mine:first` 授予 `mine.iron`。成长节点和 `Custody/slots/mine.yml` 的 `demo:ore` 都检查 `self.capability.mine.iron`。示例只配置保管，`demo:bag` 六格，另两格需要资格。另设装备请看 [Custody](/plugins/custody)。
-- 用普通玩家走上面的路线。确认首次动作栏增加 2 经验、成就完成、额外位置可用、同组能力只能生效一项。放置后再挖不应增加经验。重开页面核对物品数量与选择。关闭动作栏提示可修改 `Mastery/config.yml` 的 `progress-action-bar`。
-- 换样式时在 Studio 检查所有预设的按钮命令、字段和槽地址，合并导出四页。移除业务时一起移除入口、模板按钮和相关条件。撤下前先取回测试物品，确认无待核对请求，再停服恢复原配置。
-
-## 服主扩展示例 · 霜月圣殿
-
-下面是独立的多插件配置，和初见铁矿分别使用。
-
-这一篇用一套真实可串联的配置，带你走通全生态的完整玩法流程：
+这一篇从零开始，用一套完整可串联的配置带你走通全生态的玩法配置流程：
 
 用 **Strata** 在主世界生成「霜月拱门」遗迹 → 用 **Habitat** 监听雷暴夜，在每座拱门独立刷出带 **MythAttr** 属性与 **Lineage** 阵营的守卫 → 玩家拿着 **Crucible** 双形态冰刃按 `R` 键切换月相/日相、左键放出 **Impulse** 扇形冰斩和 **Parallax** 3D 刀光 → 击败守卫后，由 **Fortune** 按有效伤害结算战利品并投递到 **Parcel** 暂存箱，同时推进 **Charter** 成就并解锁高阶资格 → 用 **CraftRite** 祭坛打造进阶圣刃 → 屏幕侧栏与左下角的 **Visor** HUD 实时显示法力条、实时 DPS 与技能冷却。
 
@@ -374,4 +342,4 @@ slots:
     allow: ['#ring']
 ```
 
-加载后通过[保管页](/player/storage#storage)将戒指放入 `citadel:ring/0`。核对装备见[管理指令](/guide/commands#custody)。更多示例见 [Mastery 成长路线](/plugins/mastery) 和 [Custody 装备槽](/plugins/custody)。
+加载后执行 `/custody open` 将戒指放入 `citadel:ring/0`，核对装备见[管理指令](/guide/commands#custody)。更多配置见 [Mastery 成长路线](/plugins/mastery) 和 [Custody 装备槽](/plugins/custody)。

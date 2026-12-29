@@ -38,7 +38,7 @@ mappings:
 
 ## 拦截、缩放或转译原版药水（`MythAttr/vanilla.yml`）
 
-不想让原版力量药水或剧毒破坏 RPG 数值平衡时，可在 `plugins/MythAttr/vanilla.yml` 的 `potions.rules` 中逐个放行、禁用、缩放，或转译为 MythAttr 自定义 Buff（下例中的 `battle_focus` 须先在 `buffs.yml` 中定义，或改为默认自带的 `haste`）：
+不想让原版力量药水或剧毒破坏 RPG 数值平衡时，可在 `plugins/MythAttr/vanilla.yml` 的 `potions.rules` 中逐个放行、禁用、缩放，或转译为 MythAttr 自定义 Buff（`buff` 填已经在 `buffs.yml` 中注册好的 Buff ID）：
 
 ```yaml
 potions:

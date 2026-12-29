@@ -39,7 +39,7 @@ buffs:
 
 ## 常用进阶字段速查
 
-简单 Buff 也支持简写形式（直接写 `duration`、`tags` 与 `modifiers: { move_speed: 0.03 }`）；需要免疫抑制、互斥组或周期效果时，可使用完整字段：
+简单 Buff 也支持简写形式（直接写 `duration`、`tags` 与 `modifiers: { move_speed: 0.03 }`）；需要免疫抑制、互斥组或周期效果时，可在 `buffs.yml` 中使用以下进阶字段：
 
 | 字段 | 说明 |
 | --- | --- |

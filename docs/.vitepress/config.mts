@@ -57,21 +57,10 @@ export default defineConfig({
     nav: [],
     sidebar: [
       {
-        text: '玩家指南',
-        items: [
-          { text: '从背包开始', link: '/player/start' },
-          { text: '装备与取回', link: '/player/storage' },
-          { text: '成长与重选', link: '/player/growth' },
-          { text: '成就与资格', link: '/player/achievements' },
-          { text: '为什么没有进度', link: '/player/progress' },
-          { text: '操作未确认', link: '/player/pending' }
-        ]
-      },
-      {
-        text: '服主指南',
+        text: '快速起步',
         items: [
           { text: '安装与目录结构', link: '/guide/overview' },
-          { text: '综合示例与接入', link: '/guide/workflow' },
+          { text: '从零配置综合示例', link: '/guide/workflow' },
           { text: '指令与权限大全', link: '/guide/commands' }
         ]
       },

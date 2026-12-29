@@ -26,9 +26,9 @@ next:
 
 ### 导入公开数据目录与制作业务页面 {#business-pages}
 
-Studio 自带一套覆盖 **背包入口、成长手册、个人保管与成就图鉴** 的四页完整示例（`examples/visor/`），可直接在工程库中切换目录预览或作为起步模板。接入自有服务器并制作动态按钮、关系图或列表页时，按以下步骤操作：
+在 Studio 中新建 2D 界面工程，按以下步骤接入自有服务器的动态按钮、关系图或列表页：
 
-1. **导入数据目录与能力清单**：在服务器执行 `/tenon catalog export`，将生成的 `plugins/Tenon/public-sources.json` 复制到本地，在 Studio 左侧点击 **对象库 → 导入数据目录**（首次试用也可点击 **载入路线示例**）。如需核对业务插件的绑定键、事件与自定义槽位，可在 **检查器 → 界面 → 导入本地页面能力清单** 中载入对应的 `visor-capabilities.json`。
+1. **导入数据目录与能力清单**：在服务器执行 `/tenon catalog export`，将生成的 `plugins/Tenon/public-sources.json` 复制到本地，在 Studio 左侧点击 **对象库 → 导入数据目录**。如需核对业务插件的绑定键、事件与自定义槽位，可在 **检查器 → 界面 → 导入本地页面能力清单** 中载入对应的 `visor-capabilities.json`。
 2. **拖拽单个对象或一键生成整组**：在对象库选择数据源（如 `mastery.nodes`、`custody.slots`、`charter.achievements`、`parcel.inbox`、`fortune.draws`）并搜索名称或 KEY，拖到画布即可新建绑定控件，拖到已有控件即可换绑；需要快速生成整页时，选择 **关系图**、**网格** 或 **列表**，填写可选左键指令后点击 **拖入整组**。标题、说明、图标与可用状态自动取自业务数据，坐标、连线和配色由界面模板控制。
 3. **配置四手势玩家指令**：选中按钮，在检查器的 **事件 → 玩家指令** 中分别配置左键、右键和两个 Shift 手势（原按钮已有事件或本地动作时，点击 **切换为指令** 会替换原绑定，建议先保存工程副本）。例如打开菜单填 `/mastery open`、学习/撤销天赋填 `/mastery choose {row.key}` 与 `/mastery revoke {row.key}`、交换主手饰品填 `/custody exchange {row.key} {row.revision}`。
 4. **编排顺序指令并导出验收**：点击 **＋ 下一条指令** 可串联最多 16 条按序执行的指令；仅在目标命令支持[业务回执](/plugins/visor#receipts)时勾选 **业务成功后继续**。离线预演只展示命令与模拟数据，校验并合包导出后，将样式合入服务端 `plugins/Visor/styles/`、贴图与字体合入客户端资源包，执行 `/visor reload` 并用普通玩家账号验证实际权限与交互。

@@ -10,8 +10,6 @@ next:
 
 # Custody · 保管与装备槽
 
-[服主接入示例](/guide/workflow#setup) · [无指令玩家指南](/player/start#start)
-
 Custody 为每个玩家保存独立的物品槽。普通槽可以放一组材料，装备槽还会让 [Crucible](/plugins/crucible) 检查物品能否提供装备效果。需要给离线玩家发奖励时，请使用 [Parcel 暂存箱](/plugins/parcel)。
 
 使用 Java 25 和 Paper 26.1.2 或 26.2，安装 [Tenon](/plugins/tenon)、[MythAttr](/plugins/mythattr)、Crucible 和 Custody，启用 Tenon 数据服务。首次启动后 `plugins/Custody/slots/` 为空，此时有 0 个位置。
@@ -33,7 +31,7 @@ Custody 为每个玩家保存独立的物品槽。普通槽可以放一组材料
 
 ## 存入、换位、取回
 
-新建 `plugins/Custody/slots/storage.yml`，等待定义加载成功后，从[保管页](/player/storage#storage)核对。
+新建 `plugins/Custody/slots/storage.yml`，执行 `/custody reload` 待加载成功后，执行 `/custody open` 核对。
 
 ```yaml
 slots:

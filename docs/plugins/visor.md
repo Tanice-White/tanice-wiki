@@ -10,8 +10,6 @@ next:
 
 # Visor · 2D 界面与按键
 
-[服主接入示例](/guide/workflow#setup) · [无指令玩家指南](/player/start#start)
-
 Visor 负责客户端 2D HUD、自定义交互界面、**工坊与容器 2D 皮肤**、额外技能快捷键（`R` / `V` / `G` 等）以及镜头震动、FOV 修正与 2D 屏幕遮罩。客户端贴图资产由资源包提供，玩家样式偏好通过 [Tenon](/plugins/tenon) 自动保存与跨服同步。
 
 <WikiShot name="swords" caption="实机 HUD。头像、生命、魔力和护甲集中在左上角，罗盘单独置顶，中央留给战斗画面。" />
@@ -62,13 +60,13 @@ navigation:
       command: "/visor guide"
 ```
 
-重启测试服后，用普通玩家先执行 `/custody open`，关窗，再用主手普通书右击空气。已连接模组的玩家也可按 K。若直接命令可用而入口不显示，检查入口的 `permission` 和玩家是否仍持有光标物品。菜单最多 54 项，`id` 在本菜单中唯一。`target` 和每个 `command` 都可填一条玩家指令或 1 至 16 条字符串组成的列表。只想用按键直达时，可把 `target` 换成 `/custody open`。
+重启服务端后，用普通玩家先执行 `/custody open`，关窗，再用主手普通书右击空气；已连接模组的玩家也可按 `K`。若直接命令可用而入口不显示，检查入口的 `permission` 和玩家是否仍持有光标物品。菜单最多 54 项，`id` 在本菜单中唯一。`target` 和每个 `command` 都可填一条玩家指令或 1 至 16 条字符串组成的列表；只想用按键直达时，可把 `target` 换成 `/custody open`。
 
-如果想把入口或饰品位直接挂在原版 `E` 背包旁边，可在 `navigation` 下增加 `attachment: "attach:accessories"`（需配合对应的 `SCREEN_ATTACHMENT` 样式并保持 `inventory-intercept-enabled: false`）。侧栏仅在背包打开时刷新，隐藏期间不轮询；若希望点击饰品位时立刻预览主手与槽位互换效果，可参照 Visor Paper 源码中的 `examples/inventory-attachment/` 为固定槽按钮启用 `handExchange`（客户端先做即时显示预览，最终归属与属性生效仍由服务端校验确认）。
+如果想把入口或饰品位直接挂在原版 `E` 背包旁边，可在 `navigation` 下增加 `attachment: "attach:accessories"`（需配合对应的 `SCREEN_ATTACHMENT` 样式并保持 `inventory-intercept-enabled: false`）。侧栏仅在背包打开时刷新，隐藏期间不轮询；若希望点击饰品位时立刻预览主手与槽位互换效果，可在固定槽按钮中启用 `handExchange`（客户端先做即时显示预览，最终归属与属性生效仍由服务端校验确认）。
 
 ## 制作与验证页面
 
-使用 [Studio 界面工作台](/plugins/parallax-workbenches#business-pages) 排版并导出样式，或直接改[示例模板](#journey)。先备份测试服样式，再合并模板与页面清单。管理员执行 `/visor reload`，用普通玩家执行 `/visor open journey` 验证按钮，多层子页之间可通过 `/visor back` 返回上一页。玩家可通过 `/visorhud` 调整个人 HUD，策略允许时可通过 `/visorstyle` 切换主题。
+使用 [Studio 界面工作台](/plugins/parallax-workbenches#business-pages) 排版并导出样式，放入 `plugins/Visor/styles/` 并合并页面清单。管理员执行 `/visor reload`，用普通玩家执行 `/visor open <页面名>` 验证按钮，多层子页之间可通过 `/visor back` 返回上一页。玩家可通过 `/visorhud` 调整个人 HUD，策略允许时可通过 `/visorstyle` 切换主题。
 
 ## 给按钮绑定对象和指令 {#receipts}
 
@@ -93,62 +91,30 @@ navigation:
 - 普通列表按派发顺序执行，不等待异步结算。上例第一步设置 `"wait":"result"`，只有明确提交成功且原页面仍有效，才继续查看列表。普通第三方命令没有业务回执时，等待步骤在派发后停止。
 - 失败、部分完成和结果未知都会停止等待链。等待约 10 秒仍无结果时先核对原记录，不能据此推断失败。页面关闭后不要靠剩余步骤发奖。列表不提供事务回滚，购买、扣费和发货要由对应业务插件统一处理。
 
-## 潮汐港示例页 {#journey}
+## 常见业务页面配置模式 {#journey}
 
-在独立测试服上，将 Visor Paper 源码中 `examples/command-pages/styles/` 下的 `manifest.json` 和 `pages/` 一起放入 `plugins/Visor/styles/`。已有样式时先备份并合并清单，不要覆盖现有页面。同名的 `screen:achievements` 请与已有成就页分开测试。用 `/visor reload` 重新载入，连接同版客户端后执行 `/visor open journey`。
+按业务数据源在 Studio 中排版并绑定玩家指令后，可搭建各类纯配置驱动的 2D 页面：
 
-以下为隔离 Paper 26.2 服务端与 Fabric 客户端的实机截图，使用 Tenon 演示快照。`fixtures.json` 供演示和验证使用，复制样式不会给真实玩家发放物品或自动创建业务数据。请按本服实际开放的插件删减入口。
-
-<WikiShot name="visor-journey" caption="旅途主页。五个入口通过玩家指令打开其他页面。" />
-
-| 页面 | 服主需要核对的内容 |
+| 页面场景 | 绑定数据源与常见写法 |
 | --- | --- |
-| `talents` | `mastery.nodes` 示例有 origin、north、south、frost、finish、light、abyss 七个节点。左键学习，右键撤销。Visor 保存坐标，`linkFields` 读取关系字段绘制连线。 |
-| `accessories` | 绑定 `custody.slots` 的 `demo:ring/0` 至 `demo:ring/3`。手持物品点击存入，空手点击取回。悬停对比物品和可用条件。 |
-| `inbox` | `parcel.inbox` 读取当前玩家的投递。领取按钮使用所见版本，右键查看原订单 |
-| `draws` | `fortune.draws` 只列出可查看的奖池，预览不代表完成抽取 |
-| `achievements` | `charter.achievements` 随玩家可见成就变化，详细菜单由 Charter 打开 |
+| 入口导航页 | 普通按钮绑定 `/visor open <页面>` 或各插件入口指令，按权限控制显隐 |
+| 天赋树页 | 绑定 `mastery.nodes` 各节点 KEY，左键 `/mastery choose {row.key}`、右键 `/mastery revoke {row.key}`；布局坐标留在模板，`linkFields` 绘制前置连线 |
+| 饰品保管页 | 绑定 `custody.slots` 具体槽地址（如 `demo:ring/0`），左键 `/custody exchange {row.key} {row.revision}`，悬停展示物品与解锁条件 |
+| 收件箱页 | 绑定 `parcel.inbox` 列表，领取按钮传入 `{row.key}` 与 `{row.revision}` 核对所见版本 |
+| 奖池与成就页 | 绑定 `fortune.draws` 或 `charter.achievements`，列表按当前玩家可见项自动过滤 |
+| 对话、表单与集市 | 使用 `BUTTON`、`TEXT_INPUT`、`DROPDOWN`、`TOGGLE` 拼接玩家指令，由对应业务插件执行扣款、校验与发放 |
 
-<WikiShot name="visor-talents" caption="天赋页按节点 KEY 取值，节点位置由页面模板保存。" />
-<WikiShot name="visor-accessories" caption="饰品页引用真实槽地址，按钮可交换主手或进入完整保管界面。" />
-<WikiShot name="visor-inbox" caption="收件箱按投递 ID 定位，使用行的版本校验领取操作。" />
-<WikiShot name="visor-draws" caption="抽取页按可见奖池生成预览入口。" />
-<WikiShot name="visor-achievements" caption="成就页只展示当前玩家可见的记录。" />
+### 从零制作页面的标准步骤
 
-### 从目录制作另一页
+1. 在服务器执行 `/tenon catalog export` 导出公开数据目录，再导入 [Studio 界面工作台](/plugins/parallax-workbenches#business-pages)。在画布中拖入对应的来源和 KEY：界面模板控制坐标、尺寸、连线与配色，业务数据实时提供名称、图标、描述与状态。
+2. 为交互按钮绑定玩家指令（例如戒指位左键绑定 `/custody exchange {row.key} {row.revision}` 并开启 `"wait": "result"`）。先用普通玩家账号在聊天框直跑指令确认权限与结果，再在界面中联调。
+3. 导出样式 JSON 到 `plugins/Visor/styles/`、贴图合入客户端资源包，执行 `/visor reload` 生效。
 
-1. 从 [Tenon](/plugins/tenon) 导出公开目录，导入 Studio。选中页面，拖入对应的来源和 KEY。面板决定位置和大小，业务数据提供名称、图标、描述和当前状态。
-2. 以戒指为例，将 `custody.slots` 的 `demo:ring/0` 放在画布上，左键动作绑定 `/custody exchange {row.key} {row.revision}`，等待结果。另一枚只需换 KEY。节点图可指定关系字段，用行状态选择样式。
-3. 用玩家身份直接执行指令验证权限，再测试界面。普通指令只能保证已派发。要依据购买成功、背包已满等结果继续下一步，业务插件需提供明确回执。动态内容还需可按玩家读取的数据源。由服务端复核资格、数量和所见版本，结果未知时不要自动重试。
-
-<WikiShot name="visor-studio-tenon-graph" caption="Studio 导入测试服的公开目录后，按七个天赋 KEY 建立关系图。状态配色为编辑预演。" />
-
-## 码头街区示例页 {#dock}
-
-用 `examples/command-pages-extra/styles/` 单独测试以下七页。这是另一套完整的样式包，先备份原目录，按[潮汐港](#journey)的方式安装。执行 `/visor reload` 后，用 `/visor open dock` 打开。实机截图中的示例内容仅用于演示。
-
-<WikiShot name="visor-dock" caption="码头街区。每个入口绑定一个玩家命令。" />
-
-### 对话与集市
-
-可让 NPC 插件以玩家身份执行 `/visor open dialogue`，点采购材料进入集市。需要实际购买、登记时，按 `examples/harbor-plugin/README.md` 在测试服安装 HarborExample。生存玩家携带一颗普通绿宝石，购买四个面包，再次购买应提示余额不足。扣款、验货和发放由单条买入指令处理。
-
-<WikiShot name="visor-dialogue" caption="领航员对话。不同答复进入不同页面。" />
-<WikiShot name="visor-market" caption="集市按钮调用示例商店的购买指令。" />
-
-### 工坊与状态
-
-工坊帮助入口执行 `/craftrite help`，需要相应权限。真正的材料和结果由[工位](/plugins/craftrite-stations)处理。查看生存指标时需开启 `vanilla-bindings-enabled` 并重启。技能和场景状态取决于 Impulse 与 Habitat 的实际配置，缺少数据时保留默认值。
-
-<WikiShot name="visor-workshop" caption="工坊指引。材料投入与产出仍在真实工位中处理。" />
-<WikiShot name="visor-status" caption="航行状态。核对本服的原版字段和场景数据。" />
-
-### 表单与个人设置
-
-在登记处输入 `Sailor_1`，选择东岸灯塔并提交。执行 `/harbor status` 核对。昵称限 1 到 16 个英文字母、数字或下划线，目的地必须为下拉项的有效 ID。设置页可以打开按键、HUD 和样式偏好。
-
-<WikiShot name="visor-forms" caption="登记处演示输入控件与页面跳转。" />
-<WikiShot name="visor-settings" caption="个人设置。玩家可从这里进入客户端工具。" />
+<WikiShot name="visor-studio-tenon-graph" caption="Studio 导入服务器公开目录后，按天赋 KEY 建立关系图与状态配色。" />
+<WikiShot name="visor-talents" caption="天赋页效果：按节点 KEY 读取实时状态与连线。" />
+<WikiShot name="visor-accessories" caption="饰品页效果：绑定真实槽位地址并支持悬停对比。" />
+<WikiShot name="visor-inbox" caption="收件箱效果：按投递 ID 与版本校验领取操作。" />
+<WikiShot name="visor-forms" caption="表单与设置页效果：组合输入控件、下拉项与页面跳转。" />
 
 ## 快速启用配置式侧栏（`hud.yml`）
 

@@ -10,17 +10,15 @@ next:
 
 # Mastery · 熟练度与成长
 
-[服主接入示例](/guide/workflow#setup) · [无指令玩家指南](/player/start#start)
-
 让玩家挖矿提升攻击力，达到 2 级后再选择偏向生存还是输出。经验和选择跟随玩家，更换装备不会重置进度。
 
 使用 Java 25 和 Paper 26.1.2 或 26.2，安装 [Tenon](/plugins/tenon)、支持永久资源贡献事务的 [MythAttr](/plugins/mythattr) 和 Mastery。下例还需安装支持原版行为订阅的 [Charter](/plugins/charter)。首次启动后，状态中显示 `skills=0` 属于正常情况。
 
-## 独立示例 · 按破坏事件成长
+## 配置熟练度与互斥分支
 
-以下示例只看破坏事件，包含玩家放置的矿石。需要天然来源及有效掉落请使用[采集示例](/guide/workflow#setup)，两者使用相同技能 ID，请勿同时安装。
+以下示例按方块破坏事件（`vanilla:block_break`）计算经验；若需要区分天然矿石与合格工具掉落，将 `event` 换为 `vanilla:block_harvest` 并配置 `require` 条件即可（见 [Charter 采集复核](/plugins/charter#harvest)）。
 
-将以下内容保存为 `plugins/Mastery/definitions/mining.yml`。示例使用 MythAttr 的 `attack` 和 `max_hp` 属性。
+将以下内容保存为 `plugins/Mastery/definitions/mining.yml`（需先在 `MythAttr/stats.yml` 中定义 `attack` 和 `max_hp` 属性）：
 
 ```yaml
 skills:
@@ -61,11 +59,9 @@ nodes:
 原版破坏事件无法辨别方块是否天然生成。可在 `iron` 下与 `rate` 同级加入 `window: {millis: 60000, cap: 80}`，限制该来源每个 60 秒窗口的经验收益。需要按有效伤害成长时可参考[霜月圣殿示例](/guide/workflow#growth)。
 :::
 
-## 让玩家在天赋树中分配点数 {#tree}
+## 配置天赋树与点数分配 {#tree}
 
-这是一份独立的配置示例。已安装 Mastery 的 `examples/tree` 时，请只保留一套 `demo` 定义。沉星湖测试服仍按自己的水下行走规则成长。
-
-将以下内容保存到 `plugins/Mastery/definitions/tree.yml`。示例需要 Charter 提供水下步行统计，累计 100 厘米得 1 级，累计 200 厘米得 2 级。游泳不计。
+将以下内容保存到 `plugins/Mastery/definitions/tree.yml`（同名技能 `demo` 在 `definitions/` 下保持唯一）。示例通过 Charter 订阅水下步行距离，累计 100 厘米升 1 级，累计 200 厘米升 2 级，游泳不计。
 
 ```yaml
 skills:

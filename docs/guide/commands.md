@@ -1,7 +1,7 @@
 ---
 title: 指令与权限大全
 prev:
-  text: 综合示例与接入
+  text: 从零配置综合示例
   link: /guide/workflow
 next:
   text: Crucible · 创建物品

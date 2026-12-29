@@ -65,7 +65,7 @@ shadow_dagger:
   buffs: [shadow_step_aura]
 ```
 
-> 上例中的 `attack`、`crit_chance` 为默认 `MythAttr/stats.yml` 内置属性；若要使用 `attack_speed`，请先在 `MythAttr/stats.yml` 中注册该属性或使用 `vanilla_bridge: minecraft:attack_speed` 桥接原版攻速。
+> `stats` 中填写的属性名（如 `attack`、`crit_chance`、`attack_speed`）须先在 `MythAttr/stats.yml` 中定义（原版攻速可使用 `vanilla_bridge: minecraft:attack_speed` 桥接）。
 
 - `slots` 可选槽位：`main_hand`（主手）、`off_hand`（副手）、`head`、`chest`、`legs`、`feet`，以及在 [Custody](/plugins/custody) 中声明并开启 `equipment: true` 的扩展装备组名（如 `'demo:ring'`）。
 - **接入扩展装备槽与条件判断**：安装 Custody 后，将扩展装备组名写入物品的 `slots` 即可在饰品位穿戴生效，并与原版六槽共同执行单件 UUID 去重与换装刷新。在 [Tenon 条件表达式](/plugins/tenon#共享命名条件与原版事实) 中可用 `self.item.external.is.<物品ID>`（也支持 `target.*`）判断任意扩展槽位是否正生效该物品；普通非装备保管槽不会提供属性或技能效果。

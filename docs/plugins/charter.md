@@ -10,8 +10,6 @@ next:
 
 # Charter · 成就与资格
 
-[服主接入示例](/guide/workflow#setup) · [无指令玩家指南](/player/start#start)
-
 Charter 专门负责**自定义成就、条件进度、解锁展示与游戏资格（`ach:` / `cap:`）**。行政命令权限、权限组继承与通配符继续由 Bukkit 或 LuckPerms 管理——Charter 不会修改你的现有权限组配置，存档通过 [Tenon](/plugins/tenon) 自动保存与跨服同步。
 
 ## 菜单和进度
@@ -91,7 +89,7 @@ Charter 启用后可在 [Tenon 共享条件](/plugins/tenon#共享命名条件�
 | `self.capability.<node>` | 查询 Charter 当前世界的资格 |
 | `self.achievement.<id>` | 查询指定成就是否已完成 |
 
-装了 [Visor](/plugins/visor) 时，可以把成就进度直接绑定到 HUD：`charter:completed_count`、`charter:total_count`、`charter:completion_range`、`charter:points`。玩家可通过[成就入口](/player/achievements#achievements)查看进度。完整管理命令见 [指令与权限大全](/guide/commands#charter)。
+装了 [Visor](/plugins/visor) 时，可以把成就进度直接绑定到 HUD：`charter:completed_count`、`charter:total_count`、`charter:completion_range`、`charter:points`。完整管理命令见 [指令与权限大全](/guide/commands#charter)。
 
 ## 采集来源与结果 {#harvest}
 

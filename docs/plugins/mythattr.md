@@ -27,7 +27,7 @@ MythAttr 用来给服务器添加自定义 RPG 属性（如攻击力、暴击率
 
 ## 添加属性、原版桥接与派生联动
 
-在 `stats:` 下可直接写简写基础值，或展开配置 `base`、`min`、`max`、`vanilla_bridge` 以及 `derivations`。以下为局部示例（合入 `stats.yml` 时请保留其余默认内置属性，默认配置中 `strength` 基础值为 `0`，此处改为 `5` 便于演示派生换算）：
+在 `stats:` 下可直接写简写基础值，或展开配置 `base`、`min`、`max`、`vanilla_bridge` 以及 `derivations`（按本服战斗公式需求自行定义所需属性）：
 
 ```yaml
 stats:
@@ -40,6 +40,10 @@ stats:
   fall_protection: 0
   magic_resist: 0
   crit_chance: { base: 0.05, min: 0.0, max: 1.0 }
+  crit_damage: 1.5
+  fire_resist: 0.0
+  armor_pen_pct: 0.0
+  armor_pen_flat: 0.0
   max_hp: { vanilla_bridge: minecraft:max_health }
   move_speed: { vanilla_bridge: minecraft:movement_speed }
   strength:
@@ -51,7 +55,7 @@ stats:
       - { to: max_hp, source: FINAL, bucket: FLAT, factor: 5.0 }
 ```
 
-- 默认内置 `attack`、`defense`、`damage_reduction`、`protection`、`projectile_protection`、`blast_protection`、`fall_protection`、`magic_resist`、`crit_chance`、`crit_damage`、`fire_resist`、`armor_pen_pct`、`armor_pen_flat` 等常用战斗属性，并可在 `vanilla.yml` 中把原版药水、原版装备和附魔直接映射到这些统一属性上（详见 [伤害与原版接管](/plugins/mythattr-damage#让药水-装备和附魔提供属性-mythattr-vanilla-yml)）。
+- 在 `stats.yml` 注册好 `attack`、`defense`、`damage_reduction`、`protection`、`fire_resist` 等战斗属性后，即可在 `vanilla.yml` 中把原版药水、原版装备和附魔映射到这些统一属性上（详见 [伤害与原版接管](/plugins/mythattr-damage#让药水-装备和附魔提供属性-mythattr-vanilla-yml)），并供 `Impulse/damage.yml` 调用。
 - `vanilla_bridge`：直接绑定原版属性键（如 `minecraft:max_health`、`minecraft:movement_speed`、`minecraft:armor`），玩家穿戴装备或获得 Buff 时会自动同步生效。每个原版键只绑定一次，**严禁同时配置 `base`、`default_base`、`min`、`max` 或非恒等 `scale`/`offset`**，否则重载会被拒绝。
 - `derivations`：让源属性自动带动其他属性（如每点力量加 2 点攻击与 5 点生命上限）；`source: FINAL` 表示按结算后的最终值派生，`bucket` 决定加到目标属性的哪一档，`factor` 为换算系数。若配置成环，重载时会报错拦下。
 
