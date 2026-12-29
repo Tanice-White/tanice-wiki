@@ -266,6 +266,58 @@
   word-break: break-word;
 }
 
+/* Commands reference: wider layout + single-line command column */
+.commands-page .VPDoc.has-aside .content-container {
+  max-width: 1080px;
+}
+@media (min-width: 1280px) {
+  .commands-page .VPDoc .aside {
+    max-width: 208px;
+    padding-left: 24px;
+  }
+  .commands-page .VPDoc .aside-container,
+  .commands-page .VPDoc .aside-curtain {
+    width: 184px;
+  }
+  .commands-page .VPDoc .content {
+    padding: 0 20px 128px;
+  }
+}
+.commands-page .vp-doc table {
+  font-size: 13.2px;
+  line-height: 1.58;
+}
+.commands-page .vp-doc th,
+.commands-page .vp-doc td {
+  padding: 7px 11px;
+}
+.commands-page .vp-doc td:first-child {
+  white-space: nowrap;
+  word-break: normal;
+}
+.commands-page .vp-doc td:first-child code {
+  white-space: nowrap;
+  font-size: 12.4px;
+}
+.commands-page .vp-doc td:nth-child(2) {
+  min-width: 180px;
+}
+.commands-page .vp-doc td:nth-child(3) {
+  min-width: 170px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.commands-page .vp-doc td:nth-child(3) code {
+  font-size: 12.2px;
+}
+@media (max-width: 1180px) {
+  .commands-page .vp-doc table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 .vp-doc .custom-block {
   border-radius: 9px;
   padding: 13px 16px;
