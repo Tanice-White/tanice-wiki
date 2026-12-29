@@ -29,7 +29,7 @@ next:
 | 成就 | `/charter menu` | `charter.menu` |
 | 帮助 | `/visor guide` | 无 |
 
-新建独立页面见 [Visor 游戏内编辑](/plugins/visor#editor)。只需改变按钮用途时，直接改玩家指令即可。
+新建页面见 [Studio 界面工作台](/plugins/parallax-workbenches#business-pages)，也可以直接修改 [Visor 示例模板](/plugins/visor#journey)。只需改变按钮用途时，直接改玩家指令即可。
 
 ### 调整条件与验收
 
@@ -51,11 +51,11 @@ next:
 先在 `plugins/Tenon/data.yml` 选好存档方式，再在 `plugins/Tenon/conditions/citadel.yml` 定义一条全服复用的「雷暴夜」命名条件：
 
 ```yaml
-# plugins/Tenon/data.yml
+# plugins/Tenon/data.yml（sqlite.file 默认相对 plugins/Tenon/ 目录）
 storage:
   type: sqlite
   sqlite:
-    file: plugins/Tenon/data.db
+    file: state.db
 sync:
   type: local
 ```
@@ -174,7 +174,7 @@ frost_moon_slash:
     range: 4.5
     angle: 110
     impact:
-      formula: "attacker.attack * 1.2 + attacker.frost_power * 0.35"
+      formula: "(attacker.attack * 1.2 + attacker.frost_power * 0.35) * (1 + item.state.solar * 0.35)"
       tags: [damage.physical.melee]
       rules:
         - trigger: hit
@@ -298,7 +298,16 @@ states:
 
 ## 第 9 步：按伤害结算战利品并投递暂存箱（Fortune + Parcel）
 
-在 `plugins/Fortune/sources/storm_trial.yml` 中接入上面的 `citadel:arch_cleared` 终局信号。守卫被击败后，所有造成有效伤害的玩家都会收到霜月结晶，统一存入 **Parcel**，不惧离线或满包（玩家随时 `/parcel` 领取）：
+先在 `plugins/Crucible/items/frost_shard.yml` 定义掉落材料 `frost_shard`：
+
+```yaml
+frost_shard:
+  material: AMETHYST_SHARD
+  name: "<aqua>霜月结晶</aqua>"
+  max_stack_size: 64
+```
+
+再在 `plugins/Fortune/sources/storm_trial.yml` 中接入上面的 `citadel:arch_cleared` 终局信号。守卫被击败后，所有造成有效伤害的玩家都会收到霜月结晶，统一存入 **Parcel**，不惧离线或满包（玩家随时 `/parcel` 领取）：
 
 ```yaml
 rewards:

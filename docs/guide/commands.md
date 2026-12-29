@@ -1,7 +1,7 @@
 ---
 title: 指令与权限大全
 prev:
-  text: 综合实战：霜月圣殿
+  text: 综合示例与接入
   link: /guide/workflow
 next:
   text: Crucible · 创建物品
@@ -12,7 +12,7 @@ next:
 
 这里汇总 15 个组件的常用指令和权限。目标选择器与 Tab 补全因插件而异。Mastery 的管理指令请填写在线玩家的完整名字。
 
-## Crucible（别名 `/cr`） {#crucible}
+## Crucible（别名 `/crc`） {#crucible}
 
 权限层级（默认 OP）：`crucible.admin` → `crucible.inspect` + `crucible.manage`（含 `crucible.reload`）。
 
@@ -29,7 +29,7 @@ next:
 | `/crucible item frame <index\|next\|prev> [player]` | 设置或步进手持物品的序列帧索引 | `crucible.manage` |
 | `/crucible item param set <key> <value> [player]` | 覆写手持物品单件数值参数并刷新 Lore | `crucible.manage` |
 | `/crucible item refresh [player]` | 扫描并更新、重绘玩家背包内的所有 Crucible 物品 | `crucible.manage` |
-| `/crucible inspect [player]` | 查看玩家 6 槽装备版本、形态帧、冲突提示与同步明细 | `crucible.inspect` |
+| `/crucible inspect [player]` | 查看玩家原版与扩展槽位装备版本、形态帧、冲突提示与同步明细 | `crucible.inspect` |
 
 ## Impulse（别名 `/imp`） {#impulse}
 
@@ -73,20 +73,22 @@ next:
 | `/crt order inspect <uuid>` | 查询进行中或已归档的合成记录 | `craftrite.inspect` |
 | `/crt order cancel <uuid>` | 取消指定合成任务并退还未消耗材料 | `craftrite.manage` |
 | `/crt order resolve <uuid> <rev> confirm-compensated <reason>` | 人工核实并完成外部补偿后，结案异常挂起记录 | `craftrite.reconcile` |
+| `/crt work start`、`/crt work cancel` | 对本人当前打开的工坊提交开始或取消请求 | `craftrite.work` |
 | `/crt claim` | 领取自己因离线或背包满暂存的待交付物品 | `craftrite.claim` |
 | `/crt machine clear confirm` | 批量取消全部运行中机器（需加 `confirm` 确认） | `craftrite.manage` |
 
 ## Mastery {#mastery}
 
-[熟练度与成长](/plugins/mastery)的个人操作向玩家开放，管理权限 `mastery.admin` 默认授予 OP。
+[熟练度与成长](/plugins/mastery)的个人操作向玩家开放（`mastery.use` 默认授予玩家），管理权限 `mastery.admin` 默认授予 OP。
 
 | 指令 | 作用 | 权限 |
 | --- | --- | --- |
-| `/mastery open` | 打开成长菜单 | 玩家 |
-| `/mastery show` | 查看经验、等级、节点与强化次数 | 玩家 |
-| `/mastery choose <节点>` | 选择节点，替换同组旧选择 | 玩家 |
-| `/mastery revoke <节点>` | 撤销选择 | 玩家 |
-| `/mastery use <强化>` | 使用主手物品永久强化，需要服主开启低价值消耗 | 玩家 |
+| `/mastery open` | 打开天赋页（未安装配套界面时回退原版菜单） | `mastery.use` |
+| `/mastery book` | 直接打开原版成长菜单（支持预览后确认） | `mastery.use` |
+| `/mastery show` | 查看经验、等级、节点与强化次数 | `mastery.use` |
+| `/mastery choose <节点>` | 选择节点，替换同组旧选择 | `mastery.use` |
+| `/mastery revoke <节点>` | 撤销选择 | `mastery.use` |
+| `/mastery use <强化>` | 使用主手物品永久强化，需要服主开启低价值消耗 | `mastery.use` |
 | `/mastery status` | 查看加载、写入和积压 | `mastery.admin` |
 | `/mastery reload` | 重载成长定义 | `mastery.admin` |
 | `/mastery inspect <玩家>` | 核对进度、操作号和奖励状态 | `mastery.admin` |
@@ -101,10 +103,10 @@ next:
 
 | 指令 | 作用 | 权限 |
 | --- | --- | --- |
-| `/custody list [页]` | 查看槽位和待取回物品，每页 10 行 | `custody.use` |
+| `/custody list [页]` | 按界面每页格数查看槽位和待取回物品 | `custody.use` |
 | `/custody open` | 打开保管菜单，配套界面不可用时使用原版菜单 | `custody.use` |
-| `/custody exchange <位置>` | 交换主手整组物品与目标槽，空手可取出 | `custody.use` |
-| `/custody swap <位置一> <位置二>` | 交换两个位置 | `custody.use` |
+| `/custody exchange <位置> [所见版本]` | 交换主手整组物品与目标槽，空手可取出 | `custody.use` |
+| `/custody swap <位置一> <位置二> [所见版本]` | 交换两个位置 | `custody.use` |
 | `/custody reload` | 等待在途写入完成后切换槽位定义 | `custody.admin` |
 | `/custody status` | 检查位置数、会话、隔离和排队 | `custody.admin` |
 | `/custody review <在线玩家>` | 查看隔离凭据与未决请求 | `custody.admin` |
@@ -139,13 +141,14 @@ next:
 | `/parcel open <投递ID>` | 直接定位本人指定的一笔暂存订单 | `parcel.use` |
 | `/parcel list [页] [分组] [来源]` | 以文字列表查看待领记录与投递 ID | `parcel.use` |
 | `/parcel claim <投递ID> [数量]` | 领取该单当前项（省略数量时按背包空位尝试领完当前项） | `parcel.use` |
+| `/parcel take <投递ID> <所见版本>` | 按所见版本精确领取自定义列表中的指定订单 | `parcel.use` |
 | `/parcel batch [页] [分组] [来源]` | 依次尝试领取本页全部可领订单（最多 64 次） | `parcel.use` |
 | `/parcel inspect <收件人UUID> [页]` | 管理员核对玩家待领记录与异常中断的领取令牌 | `parcel.admin` |
 | `/parcel resolve <收件人UUID> <投递ID> <令牌> <实际入包数> confirm` | 离线核实实际入包数量后，结案异常挂起的领取记录 | `parcel.admin` |
 
 ## Habitat {#habitat}
 
-管理命令权限均为 `habitat.admin`（默认 OP）。
+管理命令权限均为 `habitat.admin`（默认 OP）；玩家参与祭坛报名默认拥有 `habitat.join` 权限。
 
 | 指令 | 作用 | 权限 |
 | --- | --- | --- |
@@ -175,10 +178,10 @@ Strata 的世界数据包在开服阶段生效，服内仅提供预编译命令�
 | `/mythattr lint` | 检查配置版本、集成状态与存档状态 | `mythattr.inspect` |
 | `/mythattr reload` | 重新加载全部属性、Buff 与药水配置 | `mythattr.reload` |
 | `/mythattr stat list` | 列出所有已注册属性定义与上下限 | `mythattr.inspect` |
-| `/mythattr stat explain <entity> <stat>` | 拆解实体属性的各项加成与派生明细 | `mythattr.inspect` |
+| `/mythattr stat explain <entity> <stat>` | 拆解实体属性的各项加成、派生公式输入与结算明细 | `mythattr.inspect` |
 | `/mythattr stat set\|reset <entity> <stat> [value]` | 设置或重置实体属性基础值 | `mythattr.mutate` |
-| `/mythattr resource list [entity]` | 列出资源定义，或查看实体余额、护盾与动态流状态 | `mythattr.inspect` |
-| `/mythattr resource set\|add\|fill <entity> <resource> [value]` | 设置、增减或补满实体指定资源 | `mythattr.mutate` |
+| `/mythattr resource list [entity]` | 列出资源定义，或查看实体余额、预留冻结量、护盾与动态流状态 | `mythattr.inspect` |
+| `/mythattr resource set\|add\|fill <entity> <resource> [value]` | 设置、增减或补满实体指定资源，并输出请求、调整、实变与溢出明细 | `mythattr.mutate` |
 | `/mythattr buff list [entity]` | 列出 Buff 定义，或查看实体生效与被抑制的 Buff | `mythattr.inspect` |
 | `/mythattr buff apply <entity> <buff> [stacks] [ticks\|permanent]` | 向实体施加 Buff | `mythattr.mutate` |
 | `/mythattr buff remove\|clear <entity> [buff]` | 移除指定 Buff 或清空全部 Buff | `mythattr.mutate` |
@@ -190,7 +193,7 @@ Strata 的世界数据包在开服阶段生效，服内仅提供预编译命令�
 
 | 指令 | 作用 | 权限 |
 | --- | --- | --- |
-| `/charter menu` | 打开成就与进度界面 | `charter.menu` |
+| `/charter menu [成就ID]` | 打开成就与进度界面，填写成就 ID 时直接查看可见成就详情 | `charter.menu` |
 | `/charter help` | 查看完整指令帮助 | `charter.inspect` |
 | `/charter status [player]` | 查看全局运行概况或指定玩家的成就摘要 | `charter.inspect` |
 | `/charter lint` | 检查成就配置的前置环与公式语法 | `charter.inspect` |
@@ -231,6 +234,7 @@ Strata 的世界数据包在开服阶段生效，服内仅提供预编译命令�
 | `/tenon help` | 查看可用命令 | `tenon.inspect` |
 | `/tenon status [host]` | 查看全局运行状态及各挂载插件指标 | `tenon.inspect` |
 | `/tenon data` | 查看共享存储与跨服同步状态 | `tenon.inspect` |
+| `/tenon catalog export` | 导出已注册公开数据源目录供 Studio 离线排版 | `tenon.admin` |
 | `/tenon host list` | 列出当前已接入的生态插件列表 | `tenon.inspect` |
 | `/tenon host info <host>` | 查看指定插件的运行统计 | `tenon.inspect` |
 
@@ -241,8 +245,8 @@ Strata 的世界数据包在开服阶段生效，服内仅提供预编译命令�
 | 指令 | 作用 | 权限 |
 | --- | --- | --- |
 | `/visor menu`、`/visor guide` | 打开导航或本服帮助 | 玩家 |
-| `/visor open <页面>`、`/visor back` | 打开公开交互窗口或返回 | 已连接客户端的玩家 |
-| `/visor edit <页面名>` | [游戏内编辑简单按钮页](/plugins/visor#editor) | 玩家持有 `visor.manage` |
+| `/visor open <页面>`、`/visor back` | 打开公开交互窗口或返回上一页 | 已连接客户端的玩家 |
+| `/visorhud`、`/visorstyle` | 客户端调整个人 HUD 布局或切换样式主题（策略允许时） | 已连接客户端的玩家 |
 | `/visor help` | 查看完整命令帮助 | `visor.inspect` |
 | `/visor status [player]` | 查看全局运行状态或指定玩家的客户端连接状态 | `visor.inspect` |
 | `/visor lint` | 检查样式包与配置一致性 | `visor.inspect` |

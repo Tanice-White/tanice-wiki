@@ -27,35 +27,58 @@ function extract() {
   const charter = yaml('Charter/config')
   const styles = root + '/Visor/styles/'
   const templates = {}
-  function collect(node, set) {
+  const mastery = yaml('Mastery/config')
+  const page = mastery['menu-page'] ?? 'talents'
+  function collect(node, set, rows) {
+    if (node.data) {
+      const { source, key } = node.data
+      const fields = [...(node.tooltipTemplate ?? '').matchAll(/\{item:([\w.]+)\}/g)].map(m => m[1])
+      rows.push({source, key, fields, links: node.linkFields, on: node.on})
+    }
+    if (node.repeater) {
+      const { binding, itemTemplate, emptyNode, maxItems } = node.repeater
+      const fields = new Set()
+      collect(itemTemplate, fields, rows)
+      rows.push({binding, maxItems, fields: [...fields].sort()})
+      if (emptyNode) collect(emptyNode, set, rows)
+    }
     for (const [key, value] of Object.entries(node))
       if (key.startsWith('bind') || key === 'eventId' || key === 'slotAddress') set.add(key + ' ' + value)
-    if (node.on) set.add('command ' + node.on.left)
-    for (const child of node.children ?? []) collect(child, set)
+    if (node.on && !node.data) {
+      assert.deepEqual(Object.keys(node.on), ['left'], node.id)
+      assert.equal(typeof node.on.left, 'string', node.id)
+      set.add('command ' + node.on.left)
+    }
+    for (const child of node.children ?? []) collect(child, set, rows)
   }
   for (const [id, surface] of Object.entries(json(styles + 'manifest.json').surfaces)) {
     templates[id] = {}
     for (const [name, variant] of Object.entries(surface.variants)) {
       const bindings = new Set()
-      collect(json(styles + variant.template), bindings)
-      templates[id][name] = [...bindings].sort()
+      const rows = []
+      collect(json(styles + variant.template), bindings, rows)
+      templates[id][name] = {bindings: [...bindings].sort(), rows}
     }
   }
-  return { nav, skills, tree: yaml('Mastery/config')['tree-nodes'], achievement, slots, worlds: charter.harvest['generation-worlds'],
-    screen: charter.display['visor-screen-id'], templates }
+  return { nav, skills, tree: mastery['tree-nodes'], achievement, slots, worlds: charter.harvest['generation-worlds'],
+    talents: page.includes(':') ? page : 'screen:' + page, screen: charter.display['visor-screen-id'], templates }
 }
 
-const paths = ['mastery/mastery-paper/src/main/resources',
-  'custody/custody-paper/src/main/resources', 'charter/examples'].map(p => '../' + p + '/visor-capabilities.json')
+// Only the storage host still declares native container slots and events.
+const custodyPath = '../custody/custody-paper/src/main/resources/visor-capabilities.json'
 const update = process.argv.includes('--update')
 const offline = process.argv.includes('--offline')
+assert(!(update && offline), '--update needs local Studio and Custody sources')
 const saved = update ? {} : json(snapshot)
 const example = update || (!offline && existsSync(root)) ? extract() : saved.example
-const manifests = paths.map((p, i) => update || (!offline && existsSync(p)) ? json(p) : saved.manifests[i])
-const { nav, skills, tree, achievement, slots, worlds, screen, templates } = example
-const shared = Object.assign({}, ...manifests.map(m => m.publicFields))
-const pages = Object.fromEntries(manifests.flatMap(m => m.pages.map(p => [p.id, p])))
-assert.deepEqual(Object.keys(templates).sort(), [nav.attachment, ...Object.keys(pages)].sort())
+const custody = update || (!offline && existsSync(custodyPath)) ? json(custodyPath) : saved.custody
+const { nav, skills, tree, achievement, slots, worlds, screen, talents, templates } = example
+assert.equal(custody.owner, 'custody')
+const pages = Object.fromEntries(custody.pages.map(p => [p.id, p]))
+assert.deepEqual(Object.keys(templates).sort(), [nav.attachment, ...Object.keys(pages), screen, talents].sort())
+assert.equal(talents, 'screen:talents')
+assert.deepEqual([...tree].sort(), Object.keys(skills.nodes).sort())
+assert.deepEqual([...tree].sort(), ['guard', 'power'])
 assert.equal(screen, 'screen:achievements')
 assert.equal(nav.target, '/visor menu')
 assert.equal(nav.item, 'BOOK')
@@ -68,33 +91,54 @@ for (const {id, label, command, permission, help} of nav.entries) {
   assert(workflow.includes(row), row)
   if (command !== '/visor guide') assert(help?.length, id)
 }
+const allowedNavCommands = new Set([
+  nav.target,
+  ...nav.entries.map(e => e.command),
+  ...[screen, talents].map(s => '/visor open ' + s.replace(/^screen:/, ''))
+])
 for (const [id, variants] of Object.entries(templates)) {
-  const page = structuredClone(pages[id])
-  if (id === 'screen:mastery') {
-    for (const key of tree) {
-      assert(Object.hasOwn(skills.nodes, key))
-      page.actions['mastery:focus.' + key] = {}
-      for (const field of ['title', 'state', 'focused', 'active', 'selected', 'available']) {
-        page.fields['mastery:node.' + key + '.' + field] = ['title','state'].includes(field) ? 'text' : 'bool'
-      }
-    }
-  }
-  if (page) for (const key of Object.keys(skills.skills)) page.fields['mastery.' + key + '.level'] = 'text'
   assert(variants.default, id)
-  for (const bindings of Object.values(variants)) {
+  for (const {bindings, rows} of Object.values(variants)) {
+    if (id === talents || id === screen) {
+      assert(bindings.includes('command ' + nav.target), id)
+      for (const binding of bindings) {
+        assert(binding.startsWith('command ') && allowedNavCommands.has(binding.slice('command '.length)), `${id}: ${binding}`)
+      }
+      if (id === screen) {
+        assert.equal(rows.length, 1, id)
+        const [list] = rows
+        assert.equal(list.binding, 'data:charter.achievements')
+        assert(Number.isInteger(list.maxItems) && list.maxItems > 0)
+        assert.deepEqual(list.fields, ['bindText item:desc', 'bindText item:name', 'bindText item:progress'])
+      } else {
+        assert.deepEqual(rows.map(row => row.key).sort(), [...tree].sort())
+        for (const row of rows) {
+          assert.equal(row.source, 'mastery.nodes', row.key)
+          assert.deepEqual(row.fields, ['name', 'stateLabel', 'costLabel', 'benefit', 'requirements'], row.key)
+          assert.deepEqual(row.links, ['all', 'any'], row.key)
+          assert.deepEqual(row.on, {
+            left: [{command: '/mastery choose {row.key}', wait: 'result'}],
+            right: [{command: '/mastery revoke {row.key}', wait: 'result'}]
+          }, row.key)
+        }
+      }
+      continue
+    }
+    assert.deepEqual(rows, [], id)
     if (id === nav.attachment) {
       assert.deepEqual(bindings, nav.entries.map(e => 'command ' + e.command).sort())
       continue
     }
+    const page = pages[id]
     for (const binding of bindings) {
       if (binding.startsWith('command ')) {
-        assert(nav.entries.some(e => 'command ' + e.command === binding), binding)
+        assert(allowedNavCommands.has(binding.slice('command '.length)), binding)
         continue
       }
       const [kind, value] = binding.split(' ')
-      if (kind === 'eventId') assert(Object.hasOwn(page.actions,value), binding)
-      else if (kind === 'slotAddress') assert(Object.hasOwn(page.slots,value) || /^vanilla:([0-9]|[12]\d|3[0-5])$/.test(value), binding)
-      else assert.equal(page.fields[value] ?? shared[value], ['bindVisible','bindEnabled'].includes(kind) ? 'bool' : kind === 'bindValue' ? 'range' : 'text', binding)
+      if (kind === 'eventId') assert(Object.hasOwn(page.actions, value), binding)
+      else if (kind === 'slotAddress') assert(Object.hasOwn(page.slots, value) || /^vanilla:([0-9]|[12]\d|3[0-5])$/.test(value), binding)
+      else assert.equal(page.fields[value] ?? custody.publicFields?.[value], ['bindVisible','bindEnabled'].includes(kind) ? 'bool' : kind === 'bindValue' ? 'range' : 'text', binding)
     }
   }
 }
@@ -121,6 +165,6 @@ for (const [id, stats] of Object.entries({guard:{max_hp:2}, power:{attack:1}}))
     assert.deepEqual(definition, {skill:'mining', level:1, group:'path', condition, stats})
   }
 
-if (update) writeFileSync(snapshot, JSON.stringify({example, manifests}, null, 2) + '\n')
-else assert.deepEqual({example, manifests}, saved, '示例已变更，请核对 Wiki 后运行 node docs/.vitepress/check-navigation.mjs --update')
+if (update) writeFileSync(snapshot, JSON.stringify({example, custody}, null, 2) + '\n')
+else assert.deepEqual({example, custody}, saved, '示例已变更，请核对 Wiki 后运行 node docs/.vitepress/check-navigation.mjs --update')
 console.log('玩家导航、帮助锚点、示例绑定通过', example === saved.example ? 'Wiki 快照' : 'Studio 示例')

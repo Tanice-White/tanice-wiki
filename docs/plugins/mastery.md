@@ -70,47 +70,81 @@ nodes:
 ```yaml
 skills:
   demo:
-    thresholds: [100, 200, 300]
+    thresholds: [100, 200, 300, 400, 500]
     points-per-level: 1
     sources:
-      steps:
-        event: vanilla:walk_under_water_cm
+      step: {event: vanilla:walk_under_water_cm}
+
 nodes:
   origin:
     skill: demo
-    title: 起点
     level: 1
+    title: 潮汐之源
+    icon: minecraft:heart_of_the_sea
+    description: 达到一级时自动生效
   north:
     skill: demo
-    title: 分支甲
-    description: 与分支乙互斥
     level: 1
-    requires: {all: [origin]}
+    title: 破浪锋刃
+    icon: minecraft:iron_sword
+    description: 与珊瑚庇护互斥
     group: branch
     cost: 1
+    requires: {all: [origin]}
     stats: {attack: 1}
   south:
     skill: demo
-    title: 分支乙
     level: 1
-    requires: {all: [origin]}
+    title: 珊瑚庇护
+    icon: minecraft:nautilus_shell
+    description: 与破浪锋刃互斥
     group: branch
     cost: 1
+    requires: {all: [origin]}
     stats: {max_hp: 1}
   finish:
     skill: demo
-    title: 汇合
     level: 2
-    requires: {any: [north, south]}
+    title: 星海回响
+    icon: minecraft:nether_star
+    description: 任一分支生效后可选
     cost: 1
+    requires: {any: [north, south]}
+    stats: {max_hp: 2}
+  frost:
+    skill: demo
+    level: 2
+    title: 霜潮
+    icon: minecraft:prismarine_crystals
+    description: 破浪锋刃生效时可学，改选另一条路线后会暂停生效，直到恢复前置或主动退还此节点。
+    cost: 1
+    requires: {all: [north]}
+    stats: {attack: 1}
+  light:
+    skill: demo
+    level: 2
+    title: 明珠
+    icon: minecraft:ender_pearl
+    description: 珊瑚庇护生效时可学
+    cost: 1
+    requires: {all: [south]}
+    stats: {max_hp: 1}
+  abyss:
+    skill: demo
+    level: 3
+    title: 深渊之眼
+    icon: minecraft:ender_eye
+    description: 星海回响生效时可学
+    cost: 1
+    requires: {all: [finish]}
     stats: {max_hp: 2}
 ```
 
-1. 在 `plugins/Mastery/config.yml` 根级设置 `tree-nodes: [origin, north, south, finish]`。服主执行 `/mastery reload`，等加载成功。玩家执行 `/mastery open` 打开成长页。自定义页面可在 [Studio 绑定动态对象](/plugins/parallax-workbenches#business-pages)，数据源填 `mastery.nodes`，KEY 选已公开节点。`selected` 表示已选，`active` 表示当前生效。
-2. 升至一级，`origin` 自动生效。点 `north` 查看详情，预览后确认花 1 点。要实际开放戒指位，继续配置 [Custody 的单格条件](/plugins/custody#unlock-slot)。改选同组的 `south` 会退回 `north` 的 1 点再支付新选择，原来的戒指位随之锁定。
-3. 升至二级，两个分支任一生效即可再花 1 点激活 `finish`。撤销分支后 `finish` 暂停生效，仍占 1 点。想退回这 1 点就再撤销 `finish`。
-
-`points-per-level` 按技能单独计算，`cost` 是选择节点的花费，均默认 0。无组且零花费的节点满足条件自动生效。`requires.all` 要求列出的节点全部生效，`requires.any` 要求至少一个生效。两者可以同时写，不能循环引用。前置失效、降级后点数超支时，先检查已选但未生效的节点，再决定撤销或恢复资格。
+1. 在 `plugins/Mastery/config.yml` 根级设置 `tree-nodes: [origin, north, south, finish, frost, light, abyss]` 和 `menu-page: talents`。执行 `/mastery reload`，等待 `Mastery ready`。只有列出的节点会提供给编辑器。
+2. 在 [Studio 绑定动态对象](/plugins/parallax-workbenches#business-pages)，选择 `mastery.nodes` 的 `north`。让卡片读取 `name`、`desc`、`icon`、`stateLabel` 和 `benefit`，布局和连线留在页面里。切换为 `south` 后应显示珊瑚庇护和鹦鹉螺壳。定义改动后重载，在线页面会收到刷新通知，离线预览需重新导入最新目录。
+3. 将学习按钮绑定为玩家指令 `/mastery choose {row.key}`，撤销按钮使用 `/mastery revoke {row.key}`。两条指令都直接提交，按返回结果提示，再读取实际点数 `points` 和当前状态。需要预览确认时，用 `/mastery book` 打开原版菜单。
+4. 页面发布为 `screen:talents`。玩家执行 `/mastery open`，没有配套客户端或页面时打开原版菜单。若使用自定义页面，只需同步修改 `menu-page`。留空可关闭通用页。
+5. 在水下踩地走 1 格，潮汐之源自动生效。学习破浪锋刃后，继续走到累计 2 格，再学习星海回响。撤销破浪锋刃，星海回响应保持已选（`selected`）并暂停生效（`active` 为假），仍占用 1 点。改学珊瑚庇护后，星海回响重新生效。
 
 ## 消耗物品永久强化
 
@@ -128,11 +162,11 @@ permanent:
 
 ## 在侧栏显示进度
 
-安装 [Visor](/plugins/visor) 后，可把 `采矿等级  {mastery.mining.level}` 和 `累计经验  {mastery.mining.xp}` 加入侧栏文本。进度条绑定 `mastery.mining.progress`，取值为 0 到 1。
+在 [Visor](/plugins/visor) 中选取集合 `mastery.skills` 的 `mining` 行。等级文字读 `level`，累计经验读 `xp`，进度条读 `progress`（0 到 1）。升级后 `level_up` 为真，持续 40 个服务端 tick。
 
 ## 诊断与管理
 
-- 执行 `/mastery reload`，等待 `Mastery ready`。用 `/mastery show` 核对经验，用 `/visor binding inspect 玩家名 mastery.mining.progress` 检查订阅。消耗未确认时执行 `/mastery inspect 玩家名` 核对。
+- 执行 `/mastery reload`，等待 `Mastery ready`。用 `/mastery show` 核对经验，核对页面中的 `mining` 行是否同步更新。消耗未确认时执行 `/mastery inspect 玩家名` 核对。
 
 - `definitions/` 递归读取 YAML。同类 ID 跨文件唯一，校验失败时保留原定义。更改曲线按累计经验重算等级，不会重复发放已领取的节点奖励。
 - 等级或资格不足时节点收益暂停，条件恢复后原选择重新生效。管理员可用 `/mastery set 玩家名 mining 60` 测试 2 级。该命令直接设置总经验，可能触发首次奖励。

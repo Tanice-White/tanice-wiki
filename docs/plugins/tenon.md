@@ -14,23 +14,21 @@ Tenon 是全套插件的公共基础前置。对服主和配置作者而言，�
 
 ## 公开数据与可选命令回执 {#catalog}
 
-服主使用[动态按钮](/plugins/visor#receipts)时不需要为每个页面配置数据库。Tenon 提供当前服务器内的只读目录。数据源由业务插件按查看者授权，玩家不能指定另一名玩家来读私有数据。目录不自动推送到其他服务器，也不会替代条件判定和原始账本。
+管理员执行 `/tenon catalog export`，可将当前已加载插件公开的字段定义与静态样例导出为 `plugins/Tenon/public-sources.json`，再导入 [Parallax Studio](/plugins/parallax-workbenches#business-pages) 用于界面排版。导出文件不含在线玩家的真实隐私记录；增删配置中的公开对象后重新导出即可，玩家日常数据变动无需重新导出。
+
+当成就、天赋或权限状态发生变化时，相关插件会自动通知依赖方实时复核该玩家的生效资格（例如撤销天赋后，Custody 会立即复查已装备戒指是否仍可生效），无需重新打开菜单。对于支持业务回执的指令，Visor 按钮可配置[等待结果](/plugins/visor#receipts)，确保上一笔业务明确完成后再继续后续步骤；未提供回执的普通指令仅确认已派发。
+
+服主使用[动态按钮](/plugins/visor#receipts)时不需要为每个页面单独配置数据库。Tenon 提供当前服务器内的只读目录视图，由各业务插件按查看者实时鉴权，玩家不能读取他人的私有记录；目录不会自动推送到其他子服，也不会替代服务端条件判定与原始账本。
 
 | 数据源 | 页面用途 | 需要注意 |
 | --- | --- | --- |
-| [`mastery.nodes`](/plugins/mastery#tree) | 天赋、费用、前置关系 | 只包含公开节点，已选与生效分开 |
+| [`mastery.nodes`](/plugins/mastery#tree) / `mastery.skills` | 天赋节点、费用、前置关系与技能进度 | 只包含公开节点，已选与生效分开 |
 | [`charter.achievements`](/plugins/charter) | 成就列表 | 只发布玩家可见项 |
 | [`custody.slots`](/plugins/custody) | 个人物品保管 | 交换用所见版本，最多 512 行 |
 | [`parcel.inbox`](/plugins/parcel) | 收件箱 | 使用投递 ID，领取前核对修订 |
 | [`fortune.draws`](/plugins/fortune) | 奖池列表 | 有使用资格才可查看 |
 | [`mythattr.hud`](/plugins/mythattr) | 个人属性 | 仅公开管理员选定的字段 |
 | [`habitat.scenes`](/plugins/habitat) | 场景进度 | 仅当前观众可见 |
-
-### 插件作者接入
-
-在 Paper 主线程从 `ServicesManager` 获取 `io.tanice.tenon.api.data.DataCatalog`。`register(source, provider)` 注册按玩家读取的内存快照，返回的句柄在停用时关闭。每行由稳定且唯一的 KEY 和只读字符串字段组成，KEY 可包含冒号和斜杠。`invalidate(source, viewer)` 通知该玩家重读，公共定义变更时 viewer 传 `null`。消费者用 `watch` 登记失效通知，离开页面要关闭订阅。只取可见数据，控制行数。不得在快照读取时查库。数字和布尔条件仍由 `ConditionService` 计算。
-
-普通玩家命令可直接派发。要让调用方等到真实业务结果，命令处理器在入口用 `CommandReceipts.claim(actor, label, args)` 领取当前调用的可选句柄。异步写入结束后完成一次，成功报 `SUCCESS`，确定拒绝报 `FAILURE`，部分完成报 `PARTIAL`，无法确认报 `UNKNOWN`。没有领取时派发成功只表示 `SENT`。聊天直接执行命令也要正常处理。任务调度成功和聊天提示都不能证明业务已经提交。
 
 ## 单服存档与群组同步（`data.yml`）
 
@@ -89,11 +87,15 @@ sync:
 
 | 命名空间 | 对应插件 | 存了什么数据 |
 | --- | --- | --- |
-| `charter` | Charter | 玩家成就进度、解锁状态与直接游戏资格 |
+| `charter` / `charter_progress` | Charter | 玩家成就进度、解锁状态、直接资格与离线结算去重记录（备份还原须一并保留） |
 | `mythattr` | MythAttr | 玩家基础属性、资源余额、持久化 Buff 与标签 |
 | `lineage` | Lineage | 持久化的阵营归属与个体外交声明 |
 | `visor` | Visor | 玩家的 HUD 开关偏好和界面样式选择 |
 | `craftrite` | CraftRite | 合成进度记录、工坊暂存与待领取物品 |
+| `mastery` | Mastery | 玩家熟练度经验、已选天赋与永久强化次数 |
+| `custody` | Custody | 独立仓库模式下的玩家保管槽物品与未决核对记录 |
+| `fortune` | Fortune | 个人奖池保底计数、抽取记录与事件结算订单 |
+| `parcel` | Parcel | 玩家待领暂存订单与领取结案记录 |
 | `habitat` | Habitat | 地点事件阶段、轮次与持久进度 |
 
 ## 共享命名条件与原版事实 {#共享命名条件与原版事实}
@@ -122,7 +124,8 @@ available: "conditions.night && !world.thundering"
 - **MythAttr**：`self.stat.<id>`、`self.resource.<id>`（及 `.max`/`.ratio`/`.contribution`）、`self.buff.<id>`、`self.tag.<id>`（同时支持 `target.*`）
 - **Charter**：`self.permission.<node>`、`self.capability.<node>`、`self.achievement.<id>`（同时支持 `target.*`）
 - **Lineage**：`relation.self`、`relation.ally`、`relation.neutral`、`relation.enemy`（按 `self → target` 方向）
-- **Crucible**：`self.item.<slot>.active`、`self.item.<slot>.is.<id>`（同时支持 `target.*`）
+- **Crucible**：`self.item.<slot>.active`、`self.item.<slot>.is.<id>`、`self.item.external.is.<id>`（同时支持 `target.*`）
+- **Mastery**：`self.mastery.level.<skill>`、`self.mastery.active.<node>`（同时支持 `target.*`）
 
 ::: warning 缺失数据默认不通过
 实体离线、区块未加载、缺少目标或对应插件未安装时，缺失字段会被视为不可用并使整条判断不通过，**即使加了 `!` 取反也不会放行**。
@@ -151,3 +154,19 @@ available: "conditions.night && !world.thundering"
 | `floor(x)` / `ceil(x)` / `round(x)` | 向下取整 / 向上取整 / 四舍五入 | `floor(self.stat.strength / 5)` |
 
 查看 Tenon 运行与数据库状态的指令见 [指令与权限大全](/guide/commands#tenon)。
+
+## 并发和主线程时间
+
+主机参数在重启后生效。用 `/tenon status` 看有效线程数、每插件上限和 JDBC 池占用，再看数据库等待与回调等待发生在哪一段。修改吞吐参数不会改变玩家资格或同一请求的去重规则。
+
+| 文件 | 参数 | 默认行为 |
+|---|---|---|
+| `config.yml` | `io-workers` | 0 为自动，按 JVM 可用处理器数取 4 至 16。手动设为 2 至 64。 |
+| `config.yml` | `io-workers-per-plugin` | 0 为自动，取总数一半向下取整，最多 8。手动值至少 1 且小于总数。 |
+| `data.yml` | `storage.sqlite.max-pool-size` | SQLite 默认最多 4 个连接，按需创建。读可并行，写入先排队取得写权限。 |
+| `data.yml` | `storage.mysql.max-pool-size` | MySQL 默认最多 8 个连接，范围 1 至 64。 |
+| `data.yml` | `storage.sqlite.borrow-timeout-ms`、`storage.mysql.borrow-timeout-ms` | 默认 5000 毫秒。SQLite 写入排队与获取连接共用这段等待时间。 |
+
+例如 JVM 报告 16 个可用处理器时，自动配置为 16 个 I/O 工作线程，每插件最多 8 个。每名玩家同时只允许一笔 Custody 交换。不同玩家可并行，连接池容量不会让 SQLite 同时提交多笔写入。排查时按顺序检查任务排队、获取连接、执行 SQL 和等待主线程回调。
+
+`config.yml` 的 `spare-drain-micros` 是就绪回调共享的额外时间上限，默认 16000 微秒，设为 0 时只用常规额度。启用 `idle-commit-wakeup` 可在主线程空闲时接收后台完成信号。只在本刻仍有时间时继续处理，避免将所有结果留到下一刻。单次回调执行中不能抢占，耗时操作仍应留在后台。

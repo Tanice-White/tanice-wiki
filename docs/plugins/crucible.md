@@ -24,7 +24,7 @@ iron_greatsword:
     - "<gray>厚重的双手剑身，适合大开大合的斩击。</gray>"
   slots: [main_hand]
   stats:
-    attack_damage: 14
+    attack: 14
 ```
 
 保存后重载插件，用发放指令就能拿到手（见 [指令与权限大全](/guide/commands#crucible)）。`name` 和 `lore` 支持 Paper 自带的 **MiniMessage** 颜色写法，可以写渐变色、十六进制颜色、加粗和斜体。
@@ -58,14 +58,17 @@ shadow_dagger:
   slots: [main_hand, off_hand]
   permission: "class.assassin"
   stats:
-    attack_damage: 12
+    attack: 12
     crit_chance: { bucket: INC, value: 0.15 }
     attack_speed: { FLAT: 0.2, MORE: 0.1 }
   tags: [melee, dagger]
   buffs: [shadow_step_aura]
 ```
 
-- `slots` 可选槽位：`main_hand`（主手）、`off_hand`（副手）、`head`、`chest`、`legs`、`feet`。
+> 上例中的 `attack`、`crit_chance` 为默认 `MythAttr/stats.yml` 内置属性；若要使用 `attack_speed`，请先在 `MythAttr/stats.yml` 中注册该属性或使用 `vanilla_bridge: minecraft:attack_speed` 桥接原版攻速。
+
+- `slots` 可选槽位：`main_hand`（主手）、`off_hand`（副手）、`head`、`chest`、`legs`、`feet`，以及在 [Custody](/plugins/custody) 中声明并开启 `equipment: true` 的扩展装备组名（如 `'demo:ring'`）。
+- **接入扩展装备槽与条件判断**：安装 Custody 后，将扩展装备组名写入物品的 `slots` 即可在饰品位穿戴生效，并与原版六槽共同执行单件 UUID 去重与换装刷新。在 [Tenon 条件表达式](/plugins/tenon#共享命名条件与原版事实) 中可用 `self.item.external.is.<物品ID>`（也支持 `target.*`）判断任意扩展槽位是否正生效该物品；普通非装备保管槽不会提供属性或技能效果。
 - `permission`：穿戴生效所需的权限，支持普通 Bukkit 权限、`ach:<成就ID>`（Charter 成就）与 `cap:<资格ID>`（Charter 精确资格）。无权限玩家拿到手也不会触发属性加成、战斗规则或消费效果。
 - 唯一实例防复制：同一件独立实例 UUID 在本服只允许一个主动装备挂载，重复副本会被拒绝叠加属性并在 ActionBar 与 `/crucible inspect` 中提示冲突。
 - `stats` 支持三种写法：
@@ -108,7 +111,7 @@ frost_staff:
     frost_duration: 60
   lore:
     - "<gray>法术强度：<aqua>{param.spell_power}</aqua></gray>"
-    - "<gray>基础攻击：<white>{stat.attack_damage}</white></gray>"
+    - "<gray>基础攻击：<white>{stat.attack}</white></gray>"
     - "<gray>当前形态：<yellow>{state}</yellow></gray>"
 ```
 
@@ -126,7 +129,7 @@ frost_staff:
 
 ## 背包满溢出、离线发放与自定义标记
 
-- **背包满与离线暂存**：普通发放时若玩家背包放不下且未安装暂存插件，余量会落在玩家脚下；安装 [Parcel](/plugins/parcel) 后会自动接管溢出与离线投递，玩家后续领取时完整保留单件实例 UUID、强化参数与自定义属性。
+- **背包满与离线暂存**：背包放不下时，Crucible **不会将余量直接掉落在地上**；未安装接收插件时超额部分不予交付，指令会分别反馈入包与未交付数量。安装 [Parcel](/plugins/parcel) 后会自动接管溢出与离线投递，玩家后续领取时完整保留单件实例 UUID、强化参数与自定义属性。
 - **附加自定义标记（`metadata`）**：如果你想给物品贴上品质、所属副本等辅助标签，方便自己的脚本或其它插件读取，可以写在 `metadata` 下（不影响战斗本身）：
 
 ```yaml

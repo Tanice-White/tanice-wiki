@@ -16,7 +16,7 @@ Impulse 里的技能是**通用招式库**，本身不写死绑定某一件武�
 
 ## 让玩家从菜单使用技能
 
-Visor 为可选依赖。按需授予默认关闭的 `impulse.input`，菜单按钮执行 `/impulseinput left` 或 `/impulseinput right`，请求本人当前装备的单次技能。客户端协商成功后还可使用 `/impulseinput visor:按键名`。消耗、冷却、按键上下文由 Impulse 复核。不要把管理指令作为普通玩家入口。持续施法和滚轮交互仍依赖实际输入。
+Visor 为可选依赖；未安装 Visor 时，原版左右键仍可触发已装备的单次技能，蓄力松手与滚轮调节需要配套 Visor 客户端。按需授予默认关闭的 `impulse.input`，菜单按钮执行 `/impulseinput left` 或 `/impulseinput right`，请求本人当前装备的单次技能；客户端握手成功后还可使用 `/impulseinput visor:按键名`。消耗、冷却与按键上下文由 Impulse 复核，不要把管理指令作为普通玩家入口。
 
 ## 写出第一个技能
 
@@ -49,7 +49,7 @@ impact:
 
 - **公式语法**：支持 `attacker.<属性>`、`target.<属性>`（属性名含连字符时写 `attacker[wand-power]`）、四则运算、括号、`pow`、`min`、`max`、`clamp` 以及 `if(条件, 成立值, 否则值)`（支持 `>`、`>=`、`<`、`<=`、`==`、`!=`）。
 - **蓄力倍率控制**：蓄力技能默认乘全局蓄力曲线；若在公式里显式使用 `0..1` 的 `charge`（如 `formula: 'attacker.attack * (1 + pow(charge, 2))'`），则完全由公式决定蓄力增伤。
-- **发射瞬间锁定属性**：投射物和召唤物每次出手都会锁定当时的攻击者属性（包含装备、附魔与力量等药水加成），命中时逐个读取目标防御/抗性；途中换武器或药水到期不会改写已发出的那一击。持续区域则在每次脉冲时重新采样。
+- **发射瞬间锁定属性**：投射物和路径攻击在出手时锁定攻击者属性（包含装备、附魔与力量等药水加成），召唤物每次出手也会重新采样，命中时逐个读取目标防御与抗性；途中换武器或药水到期不会改写已发出的那一击。持续区域则在每次脉冲时重新采样。修改伤害规则前建议等已发射的攻击结束，以免旧攻击因缺少新规则所需字段而被拒绝。
 - **两段分工明确**：技能 `impact.formula` 负责计算初始伤害输入，随后由 `damage.yml` 按 `tags` 统一处理暴击、护甲、抗性或分类型混合伤害（见 [伤害与原版接管](/plugins/mythattr-damage#单一伤害与分类型混合伤害-impulse-damage-yml)），请勿在两边重复减伤。只需要纯接触触发规则时写 `operation: contact` 并省略 `formula` 和 `tags`。
 
 ## 绑定额外快捷键与冷却 HUD（`R` / `V` / `G` 等）
@@ -148,6 +148,20 @@ example_decision:
 
 - `rules` 从上往下按顺序匹配，找到首个条件成立且不在冷却的技能后施放；若选到带 `hold: true` 的蓄力技能，可通过 `max-ticks` 与 `on-timeout`（如 `release`）控制生物最长蓄力时间。
 - 持续决策仅挂载于生物，不能填入技能自身的 `behavior` 字段。同屏生物较多时可保留默认错峰检查，并用 `/impulse status` 观察决策队列状态。
+
+### 生物感知、追击与返回
+
+在行为配置中与 `rules` 同级添加 `perception`、`pursuit` 和 `movement`，即可统一控制生物的索敌范围、视线要求、追击距离与脱战回位行为：
+
+```yaml
+example_watch:
+  type: impulse:decision
+  perception: { radius: 8, interval: 10, line-of-sight: true, relation: ENEMY }
+  pursuit: { distance: 16, forget-after: 40 }
+  movement: { anchor: origin, radius: 16, speed: 1, return-distance: 1 }
+```
+
+上例让生物每 10 tick 检索 8 格内视线可达的敌对目标，最远追击 16 格；离开出生锚点超过 16 格后自动返回，回到 1 格内停止。生物不主动攻击玩家时，优先核对 [Lineage](/plugins/lineage) 的敌对关系、视线阻挡与区域保护。
 
 ## 在 Visor 显示个人实时战斗统计
 

@@ -14,9 +14,41 @@ Fortune 用来管理服务器里的**奖池抽奖、保底计数、原版掉落�
 
 `pools/`、`rewards/`、`draws/`、`distributions/` 和 `sources/` 均支持任意子目录递归读取 YAML。你可以在同一文件中写多个顶层分组，也可以在对应目录里用顶层 `id` 定义单个对象；对象之间均使用显式 ID 引用。
 
-## 接入抽取按钮
+## 接入抽取按钮与自定义界面
 
-用 `/fortune open <入口>` 查看奖池。自绘列表绑定 `data:fortune.draws`，按钮可执行 `/fortune draw {row.key} 1`，前提是该入口允许单抽。使用[等待结果](/plugins/visor#receipts)时，只有已完成的订单报告成功。受理中、冲突或待核对时，先用 `/fortune history` 和 `/fortune receipt <订单ID>` 查询，重复抽取会创建新订单。
+用 `/fortune open <入口>` 打开奖池界面。在 [Visor](/plugins/visor) 按钮中可区分预览与打开入口，两者都不会立即扣费：
+
+```json
+{
+  "on": {
+    "left": "/fortune preview demo:sample",
+    "right": "/fortune open demo:sample"
+  }
+}
+```
+
+自绘奖池列表可绑定 `data:fortune.draws`（只展示当前玩家有权限使用的入口）；若将按钮直接绑定 `/fortune draw {row.key} 1`（前提是该入口允许单抽），注意该指令会实际扣费。使用[等待结果](/plugins/visor#receipts)时，只有已完成的订单报告成功；受理中、冲突或待核对时，先用 `/fortune history` 和 `/fortune receipt <订单ID>` 查询，重复抽取会创建新订单。
+
+### 自定义抽取界面
+
+执行 `/fortune open <入口>` 时，Fortune 会为当前玩家生成私有数据源 `fortune.page` 并打开配置的 `screen` 页面（未设置 `screen` 时直接以文字展示）。如需修改布局，可复制随包提供的 `fortune_draw.json` 模板，保留控件的 `data` 绑定并自由调整位置、尺寸和外观：
+
+| 控件用途 | 绑定到 `fortune.page` 的 KEY |
+| --- | --- |
+| 标题、页码、提示说明 | `title`、`page`、`hint` |
+| 当前页 5 行内容 | `row_0` 至 `row_4` |
+| 翻页、历史、计数、切换抽数、确认抽取 | `prev`、`next`、`history`、`counters`、`choice`、`draw` |
+
+文本控件读取 `item:name`，六个操作按钮按 `item:enabled` 控制可用状态，并统一绑定以下命令（仅更换 `data.key`）：
+
+```json
+{
+  "data": {"source": "fortune.page", "key": "draw"},
+  "on": {"left": {"command": "/fortune page {row.key} {row.revision}", "wait": "result"}}
+}
+```
+
+翻页或切换抽数后会刷新页面版本，旧按钮与重复点击会自动失效；未安装客户端 Mod 时，玩家仍可直接使用 `/fortune preview`、`/fortune draw`、`/fortune history` 与 `/fortune counters`。
 
 ## 五类配置块速查
 

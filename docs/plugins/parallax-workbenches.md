@@ -24,14 +24,16 @@ next:
 - **内置实时模拟数据面板**：底栏支持直接导入插件的 `.bindings.json` 声明文件并自动标出绑定类型冲突。无需进游戏即可在本地实时拖动数值范围滑块、切换布尔开关、修改颜色/文本/物品图标/实体引用/冷却倒计时（毫秒）与动态列表条数，即时验证 `textTemplate`、`visibleWhen` 与进度条表现。
 - **贴图缺失检查与多工程合包导出**：自动扫描并标红缺失或损坏的贴图、精灵图集（`textures/gui/sprites/`）与字体引用；返回工程库勾选多个 2D 工程，点击 **合包导出 2D 样式** 即可一次性生成完整的 `styles/` 清单与变体目录。
 
-### 给现有页面添加动态按钮 {#business-pages}
+### 导入公开数据目录与制作业务页面 {#business-pages}
 
-1. 打开 Visor 交互窗口工程，选中按钮。检查器的 **玩家指令** 可分别配置左键、右键和两个 Shift 手势。原有按钮已经绑定事件或本地动作时，点击 **切换为指令** 会移除原绑定。先保存工程副本。
-2. 只打开菜单时填 `/mastery open` 或 `/custody open`。要让同一个位置显示具体对象，在数据源填写 `mastery.nodes`，对象 KEY 填 [Mastery 已公开的节点](/plugins/mastery#tree)。左键填 `/mastery choose {row.key}`，右键填 `/mastery revoke {row.key}`。两条都是实际操作，需要确认流程时改用 `/mastery open`。
-3. 制作饰品按钮时换成 `custody.slots` 与[真实槽地址](/plugins/custody#unlock-slot)。用 `/custody exchange {row.key} {row.revision}` 交换主手。要拿起或拖分真实物品，仍须使用业务插件打开的槽位容器。
-4. 点击 **＋ 下一条指令** 可排执行顺序。仅在目标支持[业务回执](/plugins/visor#receipts)时勾选等待。离线预演只展示命令和模拟值。导出后把样式合入服务端 `plugins/Visor/styles/`，贴图和字体合入客户端资源包。执行 `/visor reload`，用普通玩家核对实际效果。
+Studio 自带一套覆盖 **背包入口、成长手册、个人保管与成就图鉴** 的四页完整示例（`examples/visor/`），可直接在工程库中切换目录预览或作为起步模板。接入自有服务器并制作动态按钮、关系图或列表页时，按以下步骤操作：
 
-对象绑定可添加到非空页，保留原有位置和显式字段绑定。修改业务定义后由服务端重新提供数据。编辑游戏内新建的小型按钮页参见[游戏内编辑](/plugins/visor#editor)。
+1. **导入数据目录与能力清单**：在服务器执行 `/tenon catalog export`，将生成的 `plugins/Tenon/public-sources.json` 复制到本地，在 Studio 左侧点击 **对象库 → 导入数据目录**（首次试用也可点击 **载入路线示例**）。如需核对业务插件的绑定键、事件与自定义槽位，可在 **检查器 → 界面 → 导入本地页面能力清单** 中载入对应的 `visor-capabilities.json`。
+2. **拖拽单个对象或一键生成整组**：在对象库选择数据源（如 `mastery.nodes`、`custody.slots`、`charter.achievements`、`parcel.inbox`、`fortune.draws`）并搜索名称或 KEY，拖到画布即可新建绑定控件，拖到已有控件即可换绑；需要快速生成整页时，选择 **关系图**、**网格** 或 **列表**，填写可选左键指令后点击 **拖入整组**。标题、说明、图标与可用状态自动取自业务数据，坐标、连线和配色由界面模板控制。
+3. **配置四手势玩家指令**：选中按钮，在检查器的 **事件 → 玩家指令** 中分别配置左键、右键和两个 Shift 手势（原按钮已有事件或本地动作时，点击 **切换为指令** 会替换原绑定，建议先保存工程副本）。例如打开菜单填 `/mastery open`、学习/撤销天赋填 `/mastery choose {row.key}` 与 `/mastery revoke {row.key}`、交换主手饰品填 `/custody exchange {row.key} {row.revision}`。
+4. **编排顺序指令并导出验收**：点击 **＋ 下一条指令** 可串联最多 16 条按序执行的指令；仅在目标命令支持[业务回执](/plugins/visor#receipts)时勾选 **业务成功后继续**。离线预演只展示命令与模拟数据，校验并合包导出后，将样式合入服务端 `plugins/Visor/styles/`、贴图与字体合入客户端资源包，执行 `/visor reload` 并用普通玩家账号验证实际权限与交互。
+
+对象绑定也可直接添加到非空页面中，不会覆盖原有布局和显式字段绑定；工程中导入的数据目录与样例不会随样式文件导出。
 
 ## CraftRite 仪式与配方工作台 {#craftrite-仪式与配方工作台}
 

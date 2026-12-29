@@ -2,7 +2,7 @@
 title: 安装与目录结构
 prev: false
 next:
-  text: 综合实战：霜月圣殿
+  text: 综合示例与接入
   link: /guide/workflow
 ---
 
@@ -39,9 +39,9 @@ next:
 | [Parallax](/plugins/parallax) | 播放 3D 刀光、预警法阵、伤害飘字、局部环境与场景常驻特效 | Tenon | Impulse、CraftRite、Studio |
 
 ::: tip 新手最小装机方案
-- 想先做「自定义装备 + 放技能打怪」：装 **Tenon + MythAttr + Lineage + Impulse + Crucible** 就能跑起来。
+- 想先做「自定义装备 + 放技能打怪」：装 **Tenon + MythAttr + Lineage + Parallax + Impulse + Crucible** 就能跑起来。
 - 想做「自定义地图 + 遗迹遭遇事件 + 战利品保底与暂存」：加上 **Strata + Habitat + Fortune + Parcel**。
-- 成就资格（Charter）、合成仪式（CraftRite）、2D 界面（Visor）和 3D 特效（Parallax）随时按需补装。
+- 成就资格（Charter）、合成仪式（CraftRite）和 2D 界面（Visor）随时按需补装。
 :::
 
 ## 配置文件都在哪？
@@ -51,13 +51,14 @@ next:
 ```text
 plugins/
 ├── Tenon/
+│   ├── config.yml                 # 并发 I/O 线程与主线程回调时间参数
 │   ├── data.yml                   # 单服或群组存档连接配置
 │   └── conditions/*.yml           # 全生态复用的共享命名条件
 ├── MythAttr/
 │   ├── config.yml                 # 实体排除、生命映射、HUD 同步与存档项
 │   ├── stats.yml                  # 自定义属性、派生公式、资源与动态流
 │   ├── buffs.yml                  # 自定义 Buff（叠层、互斥、加成与标签）
-│   └── vanilla.yml                # 原版药水放行、禁用、缩放或转译
+│   └── vanilla.yml                # 原版药水/装备/附魔属性映射，以及药水拦截与转译
 ├── Charter/
 │   ├── config.yml                 # 成就弹窗提示与基础选项
 │   └── achievements/*.yml         # 自定义成就、条件进度与派生的游戏资格
@@ -92,6 +93,8 @@ plugins/
 │   └── extensions/                # 可信扩展
 ├── Custody/
 │   ├── slots/*.yml                # 保管槽与装备槽组
+│   ├── storage.properties         # 可选，选择原版玩家存档或独立仓库模式
+│   ├── ui.properties              # 可选，每页格数与固定展示槽位
 │   └── host.properties            # 可选，限制交换请求排队
 ├── Parcel/
 │   └── config.yml                 # 每玩家容量上限、预算与图形收件箱来源名称
@@ -119,9 +122,9 @@ plugins/
 │   ├── hud.yml                    # 配置式 HUD 面板
 │   └── styles/manifest.json       # 从 Studio 导出的 2D 皮肤清单
 └── Parallax/
-    ├── config.yml                 # 特效可见距离与同屏数量上限
+    ├── config.yml                 # 特效可见距离、同屏上限与公开预热配置
     ├── placements.yml             # 场景常驻 3D 特效摆放
-    └── effects/*.paxe             # 从 Studio 导出的 3D 特效文件（由 Paper 预热传输）
+    └── effects/*.paxe             # 从 Studio 导出的 3D 特效文件（按需下发，可配置公开预热）
 ```
 
 ## 改完配置怎么生效？不生效怎么查？
@@ -129,11 +132,12 @@ plugins/
 绝大多数业务配置都支持先执行 `lint` / `validate` 检查，再通过对应插件的 `reload` 重载生效（完整指令见 [指令与权限大全](/guide/commands)）。
 
 ::: warning 以下配置改动后必须重启服务器
-1. `Tenon/data.yml` 存档连接切换与 `Tenon/conditions/` 命名条件变更。
-2. `CraftRite` 中的原版工作台 / 熔炉 / 切石机 / 锻造台配方及其关联的 Crucible 模板变动。
-3. `Strata` 的世界数据包与 `Habitat/spawn-tables/` 静态物种表变动。
-4. `Fortune/config.yml` 与 `Parcel/config.yml` 中的宿主容量、预算与 UI 提示设置变动。
-5. `Mastery/config.yml` 的存储参数变动。
+1. `Tenon/data.yml` 存档连接切换、`Tenon/config.yml` 并发参数与 `Tenon/conditions/` 命名条件变更。
+2. `MythAttr/config.yml` 中的 `storage` 存档策略变动。
+3. `CraftRite` 中的原版工作台 / 熔炉 / 切石机 / 锻造台配方及其关联的 Crucible 模板变动。
+4. `Strata` 的世界数据包与 `Habitat/spawn-tables/` 静态物种表变动。
+5. `Fortune/config.yml` 与 `Parcel/config.yml` 中的宿主容量、预算与 UI 提示设置变动。
+6. `Mastery/config.yml` 的存储参数变动。
 :::
 
 如果配好的装备、技能或事件没起作用，按这三步排查最快：

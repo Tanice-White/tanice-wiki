@@ -16,6 +16,15 @@ Custody 为每个玩家保存独立的物品槽。普通槽可以放一组材料
 
 使用 Java 25 和 Paper 26.1.2 或 26.2，安装 [Tenon](/plugins/tenon)、[MythAttr](/plugins/mythattr)、Crucible 和 Custody，启用 Tenon 数据服务。首次启动后 `plugins/Custody/slots/` 为空，此时有 0 个位置。
 
+## 新服先选存档方式
+
+玩家已用过保管位的服务器请保留原有模式。两种模式的数据位置不同，切换设置不会搬运物品。相同 Tenon 状态下遇到另一种模式的存档会隔离该玩家。修改前要备份整个玩家存档和 Tenon 数据，不能通过删除记录切换。
+
+- **单服个人饰品**。在新服首次登录前创建 `plugins/Custody/storage.properties`，只写一行 `mode=player-data`，重启后用 `/custody status` 核对 `storage=player-data`。Tenon 需使用本地文件或 SQLite，`sync.type` 为 `local`。该模式下饰品槽随玩家角色存档一并由原版保存，响应更快，但非正常断电可能回退到上次角色存盘点，且不会同步到其他子服。
+- **独立仓库或跨服**。不创建这个文件，或写 `mode=tenon`。每次交换都会经过持久化校验后再返回成功；跨服部署时仍需确保各子服同步玩家背包与角色存档，不要让两台服务器同时接管同一名玩家。
+
+存档模式只在启动时读取。`/custody reload` 用于槽位和运行参数。
+
 ## 菜单与数据引用
 
 入口直接执行 `/custody open`。在 [Visor 按钮](/plugins/visor#receipts)中绑定 `custody.slots` 和实际槽地址，命令可填 `/custody exchange {row.key} {row.revision}`。所见版本同时校验保管状态、主手位置和主手物品。切换主手后等待刷新再操作。两格互换使用 `/custody swap <源地址> <目标地址> [所见版本]`。手动输入时可省略版本，按当下状态处理。
@@ -49,6 +58,7 @@ slots:
 ```yaml
 slots:
   demo:ring:
+    name: 戒指槽
     count: 4
     equipment: true
     allow: ['#ring']
@@ -91,6 +101,7 @@ unlocks:
 
 | 字段 | 规则 |
 | --- | --- |
+| `name` | 槽位组的显示名称（可选，展示在保管菜单与悬停提示中，未填写时回退槽组 ID） |
 | `unlock` | Tenon 布尔条件。使用 [Charter](/plugins/charter) 资格时可写 `self.capability.citadel.tier2` |
 | `unlocks` | 逐格条件。未声明的位置无额外条件。组条件和连续占用范围内的全部条件都要通过。 |
 | `requires` | 例如 `['demo:ring']`。每个前置组都要有符合规则的物品，组合未齐时允许先存放 |
@@ -108,4 +119,4 @@ unlocks:
 
 1. 暂停交易和转服，保留数据库、玩家存档和日志副本。玩家重新登录后由管理员运行 `/custody review 玩家名`，核对请求 UUID、玩家标记、仓库标记与原快捷栏位置。
 2. 有未决请求时，让玩家选回原快捷栏。仅在确认背包结果后使用[核对指令](/guide/commands#custody)结算仓库记录。该操作不会再次修改背包。
-3. 证据不足时保持隔离，避免直接补发或删行。跨服使用需要共享 Tenon MySQL、独立且稳定的服务器 ID、统一物品和槽位定义，并同步背包与玩家 PDC。文件模式仅供单服使用。
+3. 证据不足时保持隔离，避免直接补发或删行。跨服使用需要共享 Tenon MySQL、独立且稳定的服务器 ID、统一物品和槽位定义，并同步背包与角色存档。文件模式仅供单服使用。

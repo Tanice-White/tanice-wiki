@@ -14,7 +14,7 @@ next:
 
 ## 三个原版自带的资源（不用自己新建）
 
-以下 3 个原版数值 MythAttr 已经预先注册，在技能耗费 `costs:`、`consume:` 和混合批扣里直接写名字就能用，**不要在 `stats.yml` 中重复定义**：
+以下 3 个原版数值 MythAttr 已经预先注册，在技能耗费 `costs:`、`consume:` 和混合批扣里直接写名字就能用，**不要在 `stats.yml` 中重复定义这些资源及其上限属性 `food_max`、`saturation_max`、`air_max`**：
 
 | 资源 ID | 适用对象与范围 | 常见玩法 |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ resources:
 
 - `interval`：结算周期（在线逻辑 tick，`20` 即每秒一次），每次执行**第一条命中的规则**并按 `per_second × interval / 20` 结算（正数回复、负数衰减，只有最后一条兜底规则可省略 `when`）。
 - `delay`：可选延迟窗口。发生 `after` 中指定的扣减（如 `COST`）后，下次到期至少推迟 `ticks` 个在线 tick；若只想延迟回复而不延迟衰减，去掉 `delay` 并在回复分支写 `resource.ticks_since_cost >= 60`。
-- `when` 直接使用 [Tenon 共享条件](/plugins/tenon#共享命名条件与原版事实)，可引用 `conditions.<名称>`、`world.*` 以及以下资源流专属字段：
+- `when` 直接使用 [Tenon 共享条件](/plugins/tenon#共享命名条件与原版事实)，可引用 `conditions.<名称>`、`world.*` 以及以下资源流专属字段；当引用的资源或条件字段不可用时会直接跳过本次结算（不会落入兜底规则），若提供命名条件的插件重启或重新启用，执行 `/mythattr reload` 重新绑定即可：
 
 | 可读字段 | 含义 |
 | --- | --- |
@@ -89,4 +89,33 @@ resources:
 | `self.sprinting` / `self.sneaking` | 疾跑（仅玩家）与潜行状态 |
 | `self.stat.<ID>` / `self.buff.<ID>.stacks` / `self.tag.<ID>` | 属性最终值、Buff 层数与实体标签 |
 
-要在客户端 HUD 显示自定义资源，在 `plugins/MythAttr/config.yml` 的 `integrations.visor.resources` 中增加映射即可（例如 `focus: mythattr:focus`）。用 `/mythattr resource list @s` 可实时试算当前命中的规则与下次到期倒计时。
+要在客户端 HUD 显示自定义资源，在 `plugins/MythAttr/config.yml` 的 `integrations.visor.resources` 中增加映射即可（例如 `focus: mythattr:focus`）。用 `/mythattr resource list @s` 可实时查看当前余额、资源流命中的规则与下次到期倒计时；若自管资源存在进行中的冻结预留，列表还会一并显示冻结量（`reserved`）与可用余额（`available`）。
+
+## 按原因缩放或拦截资源变化（`adjustments:`）
+
+在对应资源下配置 `adjustments:`，可按变动原因对治疗、回复、扣费或衰减做倍率缩放、单次上限截断或方向拦截。可配置的原因包括 `HEAL`、`REGEN`、`COST`、`DECAY` 与 `CUSTOM`，同一原因只设一条：
+
+```yaml
+stats:
+  reserve_max: 100
+  gain: 1
+
+resources:
+  energy:
+    max_stat: reserve_max
+    adjustments:
+      HEAL: { origin: SOURCED, multiplier: 1.5, limit: 20, direction: GAIN }
+      REGEN: { multiplier: self.stat.gain }
+      DECAY: { direction: DENY }
+```
+
+| 配置项 | 可选值与说明 |
+| --- | --- |
+| `direction` | `BOTH`（默认）、`GAIN`、`LOSS` 或 `DENY`；先检查方向，不符则拦截本次变化 |
+| `multiplier` | 非负固定倍率，或引用 `self.stat.<ID>` 按实时属性动态缩放 |
+| `limit` | 单次变化绝对值的非负上限，在乘算倍率之后生效 |
+| `origin` | 默认 `ANY`；仅 `HEAL` 可设为 `SOURCED`（显式治疗来源）或 `NATIVE`（原版回血事件），缺少来源依据的写入不会命中限定规则 |
+
+- 初始化、绝对值设置、上限校正、复活、原版同步与结算不自动套用 `adjustments`。
+- 自管资源支持被持续技能或系统临时预留冻结余额，提交时再按 `COST` 扣费并重新应用调价；绑定生命与原版映射资源不支持预留。
+- 调试调价与上限溢出时，`/mythattr resource set` 与 `/mythattr resource add` 会输出请求量、调整量、实际变化与容量溢出明细。其中 `resource add` 正数按 `HEAL`、负数按 `COST` 处理，不能用于直接验证 `REGEN`。

@@ -47,7 +47,7 @@ arcane_workbench:
 
 ### 普通工坊（9 至 54 格）
 
-装了同版本 [Visor](/plugins/visor) 客户端 Mod 且在 `plugins/Visor/styles/` 合并了对应界面（如 `screen:arcane_workbench`）时，工坊自动显示 2D 皮肤；未安装 Mod 或模板槽位不匹配时自动回退原版箱子。从背包 Shift 点击时按矩阵槽顺序填入，再尝试容器槽；拖分会跳过成品槽；双击可收集同类物品（若工坊已锁定或会触及装饰槽，服务端会自动取消收集）。
+装了同版本 [Visor](/plugins/visor) 客户端 Mod 且在 `plugins/Visor/styles/` 合并了对应界面（如 `screen:arcane_workbench`）时，工坊自动显示 2D 皮肤；未安装 Mod 或模板槽位不匹配时自动回退原版箱子。从背包 Shift 点击时先合并同类堆叠再填空格，每轮先尝试矩阵槽再尝试容器槽；工坊锁定时材料、容器和成品均不可存取；拖分会跳过成品槽；双击可收集同类物品（若工坊已锁定或会触及装饰槽，服务端会自动取消收集）。
 
 ### 超大工坊与万格工坊（55 至 131,036 格）
 
@@ -76,12 +76,12 @@ vault_workbench:
 
 槽位命名采用行优先输入 `craftrite:matrix_0..`、`craftrite:container`、真实成品槽 `craftrite:result_0..` 以及玩家背包 `vanilla:0..35`（增减槽位数量后需同步更新样式模板）。界面元素可直接绑定以下键：
 
-| 用途 | 绑定键或事件 ID | 说明 |
+| 用途 | 绑定键或指令 | 说明 |
 | --- | --- | --- |
 | 预览图标 | `craftrite:preview_0`、`craftrite:preview_1` | 使用 `bindPreview` 展示（不可取走；具体分支说明见文字） |
 | 配方与批次 | `craftrite:recipe`、`craftrite:batches`、`craftrite:remaining` | 使用 `bindText` 显示产物说明、批数与剩余时间 |
 | 状态与进度 | `craftrite:state`、`craftrite:status_text`、`craftrite:progress` | 状态为 `IDLE`、`READY` 或 `PROCESSING`；进度条通过 `bindValue` 读 `0..1` |
-| 开始与取消 | `craftrite:can_start`、`craftrite:can_cancel` | 分别绑到按钮的 `bindEnabled`；点击事件 ID 为 `craftrite:start` 与 `craftrite:cancel` |
+| 开始与取消 | `craftrite:can_start`、`craftrite:can_cancel` | 分别绑到按钮的 `bindEnabled`；在按钮 `on.left` 绑定 `/craftrite work start` 与 `/craftrite work cancel` |
 
 ## 编写有序 / 无序工坊配方
 

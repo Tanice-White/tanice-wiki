@@ -16,7 +16,9 @@ Charter 专门负责**自定义成就、条件进度、解锁展示与游戏资�
 
 ## 菜单和进度
 
-按钮可直接执行 `/charter menu`。在[自定义列表](/plugins/visor#receipts)中使用 `data:charter.achievements`，仅显示该玩家可查看的成就。进度和隐藏规则由 Charter 判定。
+按钮可直接执行 `/charter menu`（可附带成就 ID 查看可见详情）。在[自定义列表](/plugins/visor#receipts)中使用 `data:charter.achievements`，仅显示该玩家可查看的成就。进度和隐藏规则由 Charter 判定。
+
+若单独使用 Tenon 与 Charter（未安装 Visor），可在 `plugins/Charter/config.yml` 的 `display` 下设置 `vanilla-entry-block: "minecraft:bookshelf"`，重载后玩家潜行并用空主手右击普通书架即可打开原版成就菜单。
 
 ## 写一条自定义成就（`achievements/*.yml`）
 
@@ -73,6 +75,7 @@ Charter 不在解锁时直接跑控制台命令（写入 `rewards.commands` 会�
 | 原版 | `vanilla:entity_kill` / `vanilla:level_up` | 击杀指定实体 / 升级 |
 | 采集复核 | `vanilla:block_harvest` | 按来源、工具与结果筛选 |
 | 原版 | `vanilla:block_break` / `vanilla:block_place` / `vanilla:craft_item` | 破坏方块 / 放置方块 / 合成物品 |
+| 原版 | `vanilla:walk_under_water_cm` | 在水下沿地面步行累计距离（厘米） |
 | Impulse | `impulse:skill_cast` / `impulse:skill_hit` / `impulse:skill_kill` | 释放技能 / 技能命中 / 技能击杀 |
 | CraftRite / Habitat | 自定义 `charter-trigger` 或 `emit` 键 | 完成仪式、工坊合成或 Habitat 地点事件阶段切换 |
 
@@ -94,4 +97,4 @@ Charter 启用后可在 [Tenon 共享条件](/plugins/tenon#共享命名条件�
 
 `vanilla:block_break` 只记录破坏事件。需要可信采集时使用 `vanilla:block_harvest`。在 `match` 按需指定 `world`、`material`、`origin`（natural、placed、unknown）、`game-mode`、`suitable-tool`、`provider`、`item` 与 `outcome`。结果区分移除（removed）、掉落（dropped）和交付（delivered）。自定义交付需在 `harvest.trusted-providers` 明确信任提供方。
 
-`harvest.generation-worlds` 默认空列表。只允许持续跟踪的世界，订阅后新生成且修订连续的区块才可信。重启或追踪中断后旧区块来源可能未知，放置记录跨玩家保留。静默改图需要接入 `HarvestAuthority.invalidate`，无法保证时移除该世界。
+`harvest.generation-worlds` 默认空列表。仅在能保证外部改图与回档操作同步使区块来源记录失效的世界中启用该项；只有启用后新生成且记录连续的区块才会判定为天然来源，无法保证时保持默认空列表即可。放置记录跨玩家保留。

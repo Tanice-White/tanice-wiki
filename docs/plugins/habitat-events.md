@@ -69,6 +69,8 @@ states:
 | `signal: condition_enter` | 必填 `when`；需在本阶段**先为假、再变为真**才触发，防止重启或反复进出重复触发 |
 | `signal: condition_level` | 必填 `when`；只要当前条件为真即可触发（禁止仅靠此类转移构成循环） |
 | `signal: population_defeated` | 必填 `from`，指向本阶段的 `on_entry` 种群；仅当整批确认击败才成立（取消生成、卸载或清场均不算击败） |
+| `signal: population_alive` / `population_ready` | 必填 `from`；`population_alive` 要求本批全部目标当前存活，`population_ready` 允许开战前已确认击败的名额同样计为就绪 |
+| `signal: target_acquired` | 必填 `from`；受管生物通过 [Impulse 行为配置](/plugins/impulse#生物感知-追击与返回) 发现并锁定有效目标时触发（目标被取消时不触发） |
 | `signal: <命名空间:事件名>` | 接收外部扩展发送的自定义信号（可选 `from` 筛选来源） |
 | `request: <请求ID>` + `source: 'craftrite:result'` | 接收经 `rites/` 路由过来的 CraftRite 仪式触发请求 |
 
@@ -142,10 +144,27 @@ linked_fight:
 
 | 本地事实 | 类型与含义 |
 | --- | --- |
-| `habitat.players` | 当前地点内的玩家数量 |
+| `habitat.players` | 当前地点边界内的玩家数量 |
+| `habitat.observers` | 当前外围观察区及地点边界内的总玩家数量（包含 `habitat.players`） |
 | `habitat.participants` | 当前事件本轮已记录的参与者数量 |
 | `habitat.population` | 当前控制器下存活的受管生物数量 |
 | `habitat.state.<阶段名>` | 当前是否处于指定阶段（仅可用于本事件转移及该事件持有的种群） |
+
+## 外围观察与提前刷怪
+
+如果想让玩家靠近遗迹外围时就能看到巡逻生物，走进场地、生物发现目标或远程打出第一击后才正式开始倒计时，可按三步配置：
+
+1. 在 `sites/*.yml` 中设置 `activate: { nearby: 12, idle-after: 30s }`（从地点边界向外扩展 12 格，含上下距离；所有人离开外围 30 秒后地点休眠）。
+2. 在 `events/*.yml` 中，用 `habitat.observers > 0` 进入巡逻阶段（如 `roaming`），再用 `habitat.players > 0` 或 `target_acquired` 进入正式战斗阶段（如 `fight`）。
+3. 让 `roaming` 与 `fight` 共用同一个种群，并将两个阶段都列入 `interrupt-states`；若与 [Fortune](/plugins/fortune-events) 联动且希望计入外围先手伤害，将两个阶段一并写入 Fortune 的 `statistics-states` 并设置 `candidates: contributors`。
+
+## 祭坛报名与难度档位
+
+需要多名玩家先在祭坛召集报名、按队伍成就决定挑战难度再确认开战时，可在事件顶层配置 `participation` 与 `difficulty`（玩家默认拥有 `habitat.join` 权限）：
+
+- **召集与确认**：发起人右击核心发起召集，其余玩家右击加入、潜行右击撤回；发起人再次右击可查看当前名单，并点击聊天中的「确认开战」或「取消召集」。
+- **报名资格（`participation`）**：设置人数范围与等候时长；`eligibility: open` 允许公开报名，也可填写一条必须完成的 [Charter](/plugins/charter) 成就 ID。
+- **动态难度（`difficulty.qualifications`）**：将 Charter 成就 ID 映射到难度档位，开战时取全队最高有效档位，再按实际人数从该档的 `actors` 列表中选取对应属性方案（首项对应最少人数，末项对应最多人数）；仅替换本轮目标的属性配置，模型、行为与阵营沿用原种群定义。
 
 ### 把个人进度交给结算方
 

@@ -38,7 +38,7 @@ mappings:
 
 ## 拦截、缩放或转译原版药水（`MythAttr/vanilla.yml`）
 
-不想让原版力量药水或剧毒破坏 RPG 数值平衡时，可在 `plugins/MythAttr/vanilla.yml` 的 `potions.rules` 中逐个放行、禁用、缩放，或转译为 MythAttr 自定义 Buff：
+不想让原版力量药水或剧毒破坏 RPG 数值平衡时，可在 `plugins/MythAttr/vanilla.yml` 的 `potions.rules` 中逐个放行、禁用、缩放，或转译为 MythAttr 自定义 Buff（下例中的 `battle_focus` 须先在 `buffs.yml` 中定义，或改为默认自带的 `haste`）：
 
 ```yaml
 potions:
@@ -61,11 +61,11 @@ potions:
 | `ALLOW` | 保持原版效果不变 |
 | `DENY` | 直接拦截，饮用或溅射不生效（配合 `strip-denied-on-join: true` 进服自动清理残留） |
 | `MODIFY` | 保留原版药水，但按 `duration-multiplier` 与 `max-amplifier` 缩减时长与等级上限 |
-| `TRANSLATE` | 拦截原版药水，按 `stacks-per-level` 转换为指定的 MythAttr 自定义 Buff |
+| `TRANSLATE` | 拦截原版药水，按 `stacks-per-level` 转换为指定的 MythAttr 自定义 Buff；原版药水被拦截后不再存在，不会与 `mappings.potions` 重复叠加 |
 
-## 单一伤害与分类型混合伤害（`Impulse/damage.yml`）
+## 单一伤害与分类型混合伤害（`Impulse/damage.yml`） {#单一伤害与分类型混合伤害-impulse-damage-yml}
 
-安装 [Impulse](/plugins/impulse) 后，默认规则为 `default_rule: impulse:configured`，由 `plugins/Impulse/damage.yml` 统一处理玩家近战输入、各类伤害公式、暴击、抗性与公共减伤：
+安装 [Impulse](/plugins/impulse) 后，默认规则为 `default_rule: impulse:configured`，由 `plugins/Impulse/damage.yml` 统一处理玩家近战输入、各类伤害公式、暴击、抗性与公共减伤（以下为局部示例，新增 `holy` 或 `mixtures` 时请保留其余内置 `damage_types`）：
 
 ```yaml
 default_rule: impulse:configured
@@ -117,5 +117,10 @@ storage:
 ```
 
 - `control.exclude-tags`：给展示型 NPC 生物打上对应计分板标签，即可让 MythAttr 与 Impulse 跳过它（盔甲架默认已排除）。
-- `storage`：只保存玩家自己的基础属性与自定义资源；**不要把生命资源、`food`、`saturation` 或 `air` 写进 `storage.resources`**，这些由原版存档负责。装备与饰品属性由 Crucible 在玩家进服就绪后自动重新生效。
-- `storage.enabled: true` 且 Tenon 已启用统一存档时，玩家数值自动存入 Tenon 的 `mythattr` 命名空间并支持群组跨服同步。
+- `health_bar.resource` 与 `integrations.visor.surface`：`health_bar.resource`（默认 `hp`）指定的生命资源，其 `max_stat` 必须绑定 `minecraft:max_health`；`integrations.visor.surface` 默认留空，只发布 `mythattr:*` 数据绑定，不会自动挂载面板。
+- `storage`：**默认关闭（`enabled: false`）**，仅保存玩家自己的基础属性、自定义资源以及显式持久化 Buff/标签；**不要把生命资源、`food`、`saturation` 或 `air` 写进 `storage.resources`**，这些由原版存档负责。装备与饰品属性由 Crucible 在玩家进服就绪后自动重新生效。
+
+::: warning 修改存档策略必须重启，切换存储不会自动迁档
+- 调整 `storage` 配置后须重启服务端，`/mythattr reload` 不会切换存储策略。
+- 未接入 Tenon 数据服务时存档落在 `plugins/MythAttr/players/` 本地 JSON；接入 Tenon 统一存档后读写 `mythattr` 命名空间，**不会自动导入已有本地 JSON**（无记录的玩家会按新角色初始化），切换前请停服备份并在隔离环境核对。
+:::

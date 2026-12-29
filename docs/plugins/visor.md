@@ -4,7 +4,7 @@ prev:
   text: Tenon · 存档与条件
   link: /plugins/tenon
 next:
-  text: Parallax · 3D 特效与 Studio
+  text: Parallax · 播放与运行控制
   link: /plugins/parallax
 ---
 
@@ -64,16 +64,11 @@ navigation:
 
 重启测试服后，用普通玩家先执行 `/custody open`，关窗，再用主手普通书右击空气。已连接模组的玩家也可按 K。若直接命令可用而入口不显示，检查入口的 `permission` 和玩家是否仍持有光标物品。菜单最多 54 项，`id` 在本菜单中唯一。`target` 和每个 `command` 都可填一条玩家指令或 1 至 16 条字符串组成的列表。只想用按键直达时，可把 `target` 换成 `/custody open`。
 
-## 在游戏内编辑按钮页 {#editor}
+如果想把入口或饰品位直接挂在原版 `E` 背包旁边，可在 `navigation` 下增加 `attachment: "attach:accessories"`（需配合对应的 `SCREEN_ATTACHMENT` 样式并保持 `inventory-intercept-enabled: false`）。侧栏仅在背包打开时刷新，隐藏期间不轮询；若希望点击饰品位时立刻预览主手与槽位互换效果，可参照 Visor Paper 源码中的 `examples/inventory-attachment/` 为固定槽按钮启用 `handExchange`（客户端先做即时显示预览，最终归属与属性生效仍由服务端校验确认）。
 
-1. 用已连接 Visor 且拥有 `visor.manage` 的玩家执行 `/visor edit trip`。页面名以小写英文字母开头，允许小写字母、数字、短横线和下划线，最长 48 个字符。
-2. 在画布拖动按钮。填写标题“帮助”，左键指令填 `/help`。点击手势标签可切换右键、Shift 左键和 Shift 右键。回车预览不会执行命令。
-3. 点 **＋ 按钮** 新建“保管”，填 `/custody open`。如果要展示具体槽位，选择数据源 `custody.slots`，再选择本服存在的对象 KEY。点击字段名可切换可见选项，亦可手填。位置保存在页面内。
-4. **存草稿** 仅保存个人编辑进度。确认后点 **检查并发布**，再用 `/visor open trip` 测试。其他管理员已经修改同一页时，先核对新版本，避免覆盖。`/visor back` 返回上个公开页面或导航。
+## 制作与验证页面
 
-游戏内编辑器用于最多 12 个标准按钮的简单页。草稿在 `plugins/Visor/editor-drafts/`，发布的模板在 `plugins/Visor/styles/editor/menu_trip.json`。复杂布局、多变体和容器请用 [Studio](/plugins/parallax-workbenches#business-pages)。玩家自己的 `/visorhud` 只调整个人 HUD。
-
-<WikiShot name="visor-editor" caption="游戏内按钮编辑器。拖动按钮、选择数据源和对象，确认后发布。" />
+使用 [Studio 界面工作台](/plugins/parallax-workbenches#business-pages) 排版并导出样式，或直接改[示例模板](#journey)。先备份测试服样式，再合并模板与页面清单。管理员执行 `/visor reload`，用普通玩家执行 `/visor open journey` 验证按钮，多层子页之间可通过 `/visor back` 返回上一页。玩家可通过 `/visorhud` 调整个人 HUD，策略允许时可通过 `/visorstyle` 切换主题。
 
 ## 给按钮绑定对象和指令 {#receipts}
 
@@ -102,14 +97,14 @@ navigation:
 
 在独立测试服上，将 Visor Paper 源码中 `examples/command-pages/styles/` 下的 `manifest.json` 和 `pages/` 一起放入 `plugins/Visor/styles/`。已有样式时先备份并合并清单，不要覆盖现有页面。同名的 `screen:achievements` 请与已有成就页分开测试。用 `/visor reload` 重新载入，连接同版客户端后执行 `/visor open journey`。
 
-以下为隔离 Paper 26.2 服务端与 Fabric 客户端的实机截图，使用 Tenon 演示快照与预填的编辑器草稿。`fixtures.json` 供演示和验证使用，复制样式不会给真实玩家发放物品或自动创建业务数据。请按本服实际开放的插件删减入口。
+以下为隔离 Paper 26.2 服务端与 Fabric 客户端的实机截图，使用 Tenon 演示快照。`fixtures.json` 供演示和验证使用，复制样式不会给真实玩家发放物品或自动创建业务数据。请按本服实际开放的插件删减入口。
 
 <WikiShot name="visor-journey" caption="旅途主页。五个入口通过玩家指令打开其他页面。" />
 
 | 页面 | 服主需要核对的内容 |
 | --- | --- |
-| `talents` | `mastery.nodes` 的 `origin`、`north`、`south`、`finish` 与天赋定义一致。直接选择和撤销会改变角色状态。连线由模板的 `links` 指定，改前置关系后也要检查连线 |
-| `accessories` | `custody.slots` 的 `demo:ring/0` 至 `demo:ring/3` 必须真实存在。装备是否生效另看槽组配置。角标为装饰，悬停查看内容，此页只支持按钮交换 |
+| `talents` | `mastery.nodes` 示例有 origin、north、south、frost、finish、light、abyss 七个节点。左键学习，右键撤销。Visor 保存坐标，`linkFields` 读取关系字段绘制连线。 |
+| `accessories` | 绑定 `custody.slots` 的 `demo:ring/0` 至 `demo:ring/3`。手持物品点击存入，空手点击取回。悬停对比物品和可用条件。 |
 | `inbox` | `parcel.inbox` 读取当前玩家的投递。领取按钮使用所见版本，右键查看原订单 |
 | `draws` | `fortune.draws` 只列出可查看的奖池，预览不代表完成抽取 |
 | `achievements` | `charter.achievements` 随玩家可见成就变化，详细菜单由 Charter 打开 |
@@ -120,6 +115,14 @@ navigation:
 <WikiShot name="visor-draws" caption="抽取页按可见奖池生成预览入口。" />
 <WikiShot name="visor-achievements" caption="成就页只展示当前玩家可见的记录。" />
 
+### 从目录制作另一页
+
+1. 从 [Tenon](/plugins/tenon) 导出公开目录，导入 Studio。选中页面，拖入对应的来源和 KEY。面板决定位置和大小，业务数据提供名称、图标、描述和当前状态。
+2. 以戒指为例，将 `custody.slots` 的 `demo:ring/0` 放在画布上，左键动作绑定 `/custody exchange {row.key} {row.revision}`，等待结果。另一枚只需换 KEY。节点图可指定关系字段，用行状态选择样式。
+3. 用玩家身份直接执行指令验证权限，再测试界面。普通指令只能保证已派发。要依据购买成功、背包已满等结果继续下一步，业务插件需提供明确回执。动态内容还需可按玩家读取的数据源。由服务端复核资格、数量和所见版本，结果未知时不要自动重试。
+
+<WikiShot name="visor-studio-tenon-graph" caption="Studio 导入测试服的公开目录后，按七个天赋 KEY 建立关系图。状态配色为编辑预演。" />
+
 ## 码头街区示例页 {#dock}
 
 用 `examples/command-pages-extra/styles/` 单独测试以下七页。这是另一套完整的样式包，先备份原目录，按[潮汐港](#journey)的方式安装。执行 `/visor reload` 后，用 `/visor open dock` 打开。实机截图中的示例内容仅用于演示。
@@ -128,10 +131,10 @@ navigation:
 
 ### 对话与集市
 
-可让 NPC 插件以玩家身份执行 `/visor open dialogue`，点采购材料进入集市。样例只展示台词和目录，不生成 NPC，也不扣钱。若要购买，按钮应调用商店插件的一条购买指令，让商店统一核价、扣费和交付。
+可让 NPC 插件以玩家身份执行 `/visor open dialogue`，点采购材料进入集市。需要实际购买、登记时，按 `examples/harbor-plugin/README.md` 在测试服安装 HarborExample。生存玩家携带一颗普通绿宝石，购买四个面包，再次购买应提示余额不足。扣款、验货和发放由单条买入指令处理。
 
 <WikiShot name="visor-dialogue" caption="领航员对话。不同答复进入不同页面。" />
-<WikiShot name="visor-market" caption="集市只展示示例物品和价格。" />
+<WikiShot name="visor-market" caption="集市按钮调用示例商店的购买指令。" />
 
 ### 工坊与状态
 
@@ -142,7 +145,7 @@ navigation:
 
 ### 表单与个人设置
 
-登记处可试填输入框和下拉框。示例按钮只执行固定跳转，不保存表单，也不会把玩家输入拼入命令。设置页使用客户端动作打开按键、HUD 与样式偏好，玩家只能修改自己的界面。
+在登记处输入 `Sailor_1`，选择东岸灯塔并提交。执行 `/harbor status` 核对。昵称限 1 到 16 个英文字母、数字或下划线，目的地必须为下拉项的有效 ID。设置页可以打开按键、HUD 和样式偏好。
 
 <WikiShot name="visor-forms" caption="登记处演示输入控件与页面跳转。" />
 <WikiShot name="visor-settings" caption="个人设置。玩家可从这里进入客户端工具。" />
@@ -191,13 +194,15 @@ panels:
 多服共享玩家主题偏好时，确保各子服在 `plugins/Tenon/data.yml` 使用唯一的 `server-id` 并共用同一个 MySQL 数据库与表前缀，各服分别部署一致的 `styles/` 样式包；需要玩家切换主题后立即跨服刷新时，将 `sync.type` 设为 `redis` 并连接同一 Redis。
 :::
 
-## 常用模板绑定与 20 种控件
+## 常用模板绑定与 21 种控件
 
-不管是配置式 `hud.yml` 还是 Studio 导出的样式 JSON，都支持实时绑定以下数据字段与 20 种界面控件：
+不管是配置式 `hud.yml` 还是 Studio 导出的样式 JSON，都支持实时绑定以下数据字段与 21 种界面控件：
 
 | 绑定字段 | 用途 |
 | --- | --- |
-| `bindText` / `textTemplate` | 动态文本与多键模板拼接 |
+| `data` / `states` | 绑定单个目录对象（`PANEL` 绑定后其子节点自动继承），按行状态切换配色与外观 |
+| `linkFields` / `links` | 在关系图或天赋画布上按行关系字段或目标 ID 自动绘制节点连线 |
+| `bindText` / `textTemplate` / `tooltipTemplate` | 动态文本、多键模板拼接与自定义多行悬停提示 |
 | `bindValue` | 血条/蓝条 `BAR`、`PROGRESS_RING`、图标计量条进度 |
 | `bindVisible` / `visibleWhen` | 按条件控制元素显隐 |
 | `bindSprite` / `bindTooltip` | 动态切换图标贴图与悬浮提示 |
@@ -208,21 +213,21 @@ panels:
 
 | 控件分类 | 可用控件类型 |
 | --- | --- |
-| 容器与滚动（2） | `PANEL`、`SCROLL_BOX` |
+| 容器与视口（3） | `PANEL`、`SCROLL_BOX`、`VIEWPORT`（支持平移与滚轮缩放的关系图/天赋画布） |
 | 血条与展示（11） | `IMAGE`、`TEXT`、`BAR`、`ICON_METER`、`BADGE_STRIP`、`RETICLE_GAUGE`、`PROGRESS_RING`、`SLOT_VIEW`、`ENTITY_PREVIEW`、`PLAYER_HEAD`、`COMPASS` |
 | 交互与槽位（7） | `BUTTON`、`TOGGLE`、`SLIDER`、`TEXT_INPUT`、`ITEM_SLOT`、`TAB_BAR`、`DROPDOWN` |
 
 排查玩家连接状态、样式策略或实时绑定值的指令见 [指令与权限大全](/guide/commands#visor)。
 
-## 交互短测 {#timing}
+## 交互计时 {#timing}
 
-本机回环 Paper 隔离服上，24 个协议客户端在同一刻发起一组操作，每组完成后再开始下一组。下表 P95 以毫秒计，从整批开始提交计到各项服务端回执。两版使用 Tenon SQLite 和保护版插件，各完成 120 项操作，存入的 168 件物品全部取回。
+用同一枚带独立实例与属性加成的戒指做存取对照，区分单笔命令回执、同刻整批完成时间、整服每刻耗时和客户端重绘。详细存档差异见 [Custody](/plugins/custody)，服务端回执不含网络和客户端绘制时间。
 
-| 操作 | Paper 26.1.2 | Paper 26.2 |
-|---|---:|---:|
-| 选择天赋 | 22.82 | 22.43 |
-| 主手存入 | 1143.80 | 1391.19 |
-| 空手取回 | 850.26 | 858.09 |
-| 撤销天赋 | 50.22 | 49.82 |
+下面是在本机隔离服中的实测对照结果：24 名模拟玩家，每人装备一枚增加 7 点攻击的独立戒指；单服同存档突发阶段连续 40 轮，持续阶段每人每 3 刻最多提交一次，共 160 轮。所有数值为毫秒，存入与取回分别统计。
 
-24 人集中存入会出现超过一秒的等待。涉及物品的后续操作应等业务回执。另在 64 会话模拟传输测试中，附件持续更新的单轮服务端处理 P95 为 0.665 毫秒，附件隐藏时没有发送字段更新包。这两项分别测量业务等待和界面处理开销，不含网络往返或客户端帧率，不能据此推算单服人数上限。
+| Paper | 突发单笔回执 P95 | 突发整轮完成 P95 | 持续单笔回执 P95 | 整服每刻 P95，突发 / 持续 |
+|---|---|---|---|---|
+| 26.1.2 | 1.60 / 1.10 | 35.63 / 20.01 | 0.76 / 0.59 | 72.67 / 26.35 |
+| 26.2 | 1.19 / 0.92 | 24.92 / 18.85 | 0.76 / 0.58 | 59.06 / 24.07 |
+
+单服同存档由原版保存背包和槽位。24 人同时高频换装时，整服仍有超过 50 毫秒的刻。另一组 26.2 独立仓库使用本机 SQLite，24 人突发 10 轮，存入和取回单笔回执 P95 为 151.29 和 104.39 毫秒。独立仓库等待两次持久化及主线程核对。实际服务器还会受到磁盘、客户端帧率、网络及其他插件负载影响。
