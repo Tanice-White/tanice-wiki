@@ -49,18 +49,29 @@ diplomacy:
   - { from: "citadel:frost_guard", to: "vanilla:player", relation: ENEMY }
 ```
 
-## 第 3 步：加属性、动态蓝条与减速 Buff（MythAttr）
+## 第 3 步：加属性、生命资源、动态蓝条与减速 Buff（MythAttr）
 
-先在 `plugins/MythAttr/stats.yml` 里建好攻击力、暴击率、冰霜强度，以及按在线状态自动回复的 `mana`：
+MythAttr 采用递归目录加载属性与 Buff（不再使用根目录 `stats.yml` / `buffs.yml`）。安装 Impulse 时，必须先定义绑定 `minecraft:max_health` 的生命资源并在 `plugins/MythAttr/config.yml` 中设为 `health_bar.resource`：
 
-```yaml
+::: code-group
+```yaml [plugins/MythAttr/config.yml]
+health_bar:
+  resource: hp
+```
+
+```yaml [plugins/MythAttr/stats/citadel.yml]
 stats:
+  max_hp:      { base: 20.0, min: 1.0, vanilla: "minecraft:max_health" }
   attack:      { base: 8.0, min: 0.0 }
   crit_chance: { base: 0.1, min: 0.0, max: 1.0 }
   frost_power: { base: 0.0, min: 0.0 }
   max_mana:    { base: 100.0, min: 0.0 }
 
 resources:
+  hp:
+    max_stat: max_hp
+    initial_ratio: 1.0
+    max_change_policy: KEEP_CURRENT
   mana:
     max_stat: max_mana
     initial_ratio: 1.0
@@ -74,21 +85,20 @@ resources:
         - per_second: "4.0 + self.stat.frost_power * 0.2"
 ```
 
-接着在 `plugins/MythAttr/buffs.yml` 里做一个最多叠 5 层的「霜噬」减速 Buff：
-
-```yaml
-buffs:
-  frostbite:
-    duration_ticks: 100
-    clock_type: ONLINE_TIME
-    stacking:
-      ownership: SHARED_ON_TARGET
-      mode: STACK_UP_TO_MAX
-      max_stacks: 5
-      refresh: REFRESH
-    modifiers:
-      - { stat: move_speed, bucket: INC, value: -0.08, scale_by_stacks: true }
+```yaml [plugins/MythAttr/buffs/frostbite.yml]
+# buffs/ 下文件顶层直接写 Buff ID，不可外包 buffs: 根键
+frostbite:
+  duration_ticks: 100
+  clock_type: ONLINE_TIME
+  stacking:
+    ownership: SHARED_ON_TARGET
+    mode: STACK_UP_TO_MAX
+    max_stacks: 5
+    refresh: REFRESH
+  modifiers:
+    - { stat: move_speed, bucket: INC, value: -0.08, scale_by_stacks: true }
 ```
+:::
 
 ## 第 4 步：配一条击杀守卫解锁资格的成就（Charter）
 

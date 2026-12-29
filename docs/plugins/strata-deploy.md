@@ -14,24 +14,27 @@ next:
 
 ## 本地 CLI 校验与导出
 
-使用配套的 `Strata-cli` 工具（Java 25），可以在本地离线检查配置、打包或导出数据包 ZIP：
+使用配套的 `Strata-cli` 工具（Java 25），可以在本地离线检查配置、提取原版群系基底、抽样验收结构或导出数据包 ZIP：
 
 | 命令 | 作用 |
 | --- | --- |
 | `java -jar Strata-cli.jar init <目录>` | 创建一个带基础 `config.yml` 的空 Strata 项目 |
+| `java -jar Strata-cli.jar biome-base <目录> <26.1.2\|26.2> <Paper服务端.jar> <minecraft:群系>` | 从已准备的 Paper 运行包提取原版群系基底 JSON 到 `biome-bases/`（拒绝覆盖已有文件），供矿脉挂载使用 |
 | `java -jar Strata-cli.jar validate <目录> <26.1.2\|26.2>` | 执行静态检查，确认无报错后再构建 |
 | `java -jar Strata-cli.jar build <目录> <26.1.2\|26.2>` | 编译输出数据包 ZIP 到 `<目录>/generated/` 并列出内容摘要 |
 | `java -jar Strata-cli.jar export <目录> <输出.zip> <26.1.2\|26.2>` | 另存一份独立数据包 ZIP（目标文件须不存在） |
+| `java -jar Strata-cli.jar survey <目录> <版本> <Paper.jar> <Strata-paper.jar> <datapacks目录> <种子> <维度> <结构ID> <minCX> <minCZ> <maxCX> <maxCZ> <最少完整数> <见证方块CSV> <最少方块数> [--nearest <x> <z> <最大距离>]` | 在隔离环境中按指定种子抽样生成区块（闭合范围最多 `256` 区块、每批 `16` 区块），实测结构起点、部件与方块数，通过时输出 `SURVEY_PASS` |
 
-::: warning 不要重复挂载数据包
-如果服务器已经装了 `Strata` 插件，就不要把导出的 ZIP 再手动丢进世界的 `datapacks/` 目录，否则会导致命名空间与世界边界冲突。单独使用 ZIP 时，分维度世界边界（`borders/`）不会生效。
+::: warning 不要重复挂载数据包与预验收冲突拦截
+- 如果服务器已经装了 `Strata` 插件，就不要把导出的 ZIP 再手动丢进世界的 `datapacks/` 目录，否则会导致命名空间与世界边界冲突。单独使用 ZIP 时，分维度世界边界（`borders/`）不会生效。
+- 预验收时，若外部数据包与当前 Strata 项目定义了同名的世界生成定义、维度或结构模板，校验会直接拒绝构建（标签仍按原版规则合并）。
 :::
 
 ## 两种开服激活模式（`activation.properties`）
 
 | 模式 | 开服行为 | 适用场景 |
 | --- | --- | --- |
-| `auto`（默认） | 直接读取 `plugins/Strata` 并编译选择可用包 | 隔离测试服、快速调参迭代 |
+| `auto`（默认） | 直接读取 `plugins/Strata` 并编译选择可用包；目录为空时不激活生成包，`/strata status` 显示 `EMPTY` | 隔离测试服、快速调参迭代 |
 | `verified` | 只加载已通过预验收且与当前游戏版本、外部依赖匹配的包；单改 YAML 不会自动切换线上包 | 生产服务器，避免误改配置导致无法开服 |
 
 ### 生产环境安全更新流程

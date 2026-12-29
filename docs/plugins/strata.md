@@ -20,7 +20,7 @@ Strata 让你直接用 YAML 定义**主世界预设、独立维度、地形起�
 
 ## 配置目录一览（`plugins/Strata/`）
 
-每个类别均递归扫描 `.yml` 和 `.yaml`，子目录可以自由归类。省略命名空间的资源 ID 默认归属 `config.yml` 中声明的项目命名空间；引用原版资源时写完整 `minecraft:<id>`。
+首次空配置启动仅创建 `plugins/Strata/` 及输入目录，**不写入默认 `config.yml`、生成包或示例**，执行 `/strata status` 会显示 `EMPTY`。每个类别均递归扫描 `.yml` 和 `.yaml`，子目录可以自由归类。省略 `config.yml` 时默认命名空间为 `strata`；省略命名空间的资源 ID 默认归属项目命名空间，引用原版资源时写完整 `minecraft:<id>`。
 
 | 目录 | 定义内容 |
 | --- | --- |
@@ -28,12 +28,13 @@ Strata 让你直接用 YAML 定义**主世界预设、独立维度、地形起�
 | `dimensions/` | 独立维度定义；写 `target: overworld` 可接管新建普通主世界 |
 | `terrain/` | 自建地形参数（高度、海平面、尺度、起伏、山脊、悬空层与共享空间信号） |
 | `biomes/` | 群系气候、水/天空/草地颜色与地表特征（不自动继承原版植被或洞穴） |
-| `features/` | 静态矿脉的方块替换、高度分布、次数与目标群系（仅在生成时放置） |
-| `structures/` | 遗迹结构的起始模板/池、拼接深度、目标群系与区块间距 |
+| `biome-bases/` | 按版本存放的原版群系基底 JSON（如 `biome-bases/26.2/minecraft/plains.json`），用于给原版群系追加矿脉 |
+| `features/` | 静态矿脉的方块替换、高度分布、次数与目标群系（仅在生成时放置；省略 `placement.biomes` 时仅定义特征不自动挂载） |
+| `structures/` | 遗迹结构的起始模板/池、拼接深度（`1..20`，默认 `1`）、目标群系与区块间距 |
 | `templates/` | `.nbt` 结构模板及可选同名连接点 YAML（ID 取去掉 `.nbt` 的相对路径） |
 | `pools/`、`processors/` | 结构拼接候选池与风化/方块替换规则 |
 | `tags/` | 可复用资源标签（YAML 内引用 `#标签` 须加引号） |
-| `borders/` | 按维度单独设定世界边界中心与边长 |
+| `borders/` | 按维度单独设定世界边界中心与边长（支持小数） |
 | `data/` | 原生数据包目录（保留命名空间与路径，原生 JSON、函数、标签与结构模板按原样参与构建） |
 | `extensions/`、`definitions/` | 高级自定义扩展源码与对应引用配置（仅限可信管理员使用） |
 
@@ -181,13 +182,34 @@ worms:
 
 若想在表单生成的地形密度上继续接入自己的原生密度函数，可在 `plugins/Strata/data/<命名空间>/worldgen/density_function/` 放入函数 JSON（可引用 `<命名空间>:<地形ID>/solid` 承接表单地形），再在对应 `terrain/*.yml` 中添加 `final-density: <命名空间>:<函数名>` 即可。
 
+### 给原版群系追加自定义矿脉（`biome-bases/`）
+
+如果要把自定义矿脉挂载到原版群系（如 `minecraft:plains`），需先用配套 CLI 从对应版本的 Paper 服务端包提取原版群系基底 JSON（详见 [预验收、激活与扩展](/plugins/strata-deploy#本地-cli-校验与导出)），生成 `biome-bases/<版本>/minecraft/<群系>.json`：
+
+```yaml
+# plugins/Strata/features/crystals.yml
+id: crystals
+type: ore
+targets:
+  - replace: minecraft:deepslate
+    block: minecraft:amethyst_block
+vein-size: 5
+placement:
+  height: [-58, -20]
+  count: 6
+  biomes: [minecraft:plains]
+```
+
+- 更换游戏版本时必须提供对应版本的基底 JSON；缺少基底、多个来源写同一资源或出现排序环时构建会直接报错拒绝。
+- 同一个群系 ID 在所有使用它的维度中共享定义；第三方数据包自带的外部群系不能作为矿脉挂载目标。
+
 ### 关键配置提醒
 
 - **地形悬空层**：把 `shelf-thickness` 从 `0` 调大（如 `8`），即可在 `shelf-height` 附近生成局部浮空岩层。
-- **结构间距**：`placement.spacing` 必须严格大于 `separation`（单位均为区块），并填写唯一的 `salt` 种子。
+- **结构深度与间距**：`depth` 取值范围为 `1..20`（单体建筑可省略，默认 `1`）；`placement.spacing` 必须严格大于 `separation`（单位均为区块），并填写唯一的 `salt` 种子。
 - **切换主世界预设**：旧存档会保留当初选中的世界生成器和已生成区块；使用 `target: overworld` 更换主世界预设时，务必在**全新存档**上生效，不要直接复用旧世界。
-- **分维度边界**：`borders/*.yml` 支持主世界、下界、末地和任意自建维度，完整重启后生效并写入存档；删掉配置文件只会停止管理该边界，不会自动还原之前的数值。
+- **分维度边界**：`borders/*.yml` 支持主世界、下界、末地和任意自建维度，`center` 与 `size` 均支持小数。开服时会校验边界四边不超过 `min(max-world-size, 世界边界上限)`（即 `|x| + size/2` 与 `|z| + size/2` 均不超限）；完整重启后生效并写入存档，删掉配置文件只会停止管理该边界，不会自动还原之前的数值。
 
 ## 与 Habitat 联动
 
-Strata 生成的群系和遗迹结构可直接被 [Habitat](/plugins/habitat) 识别（例如在地点里写 `structure: highland:arch`）。如需在自有群系或结构中自定义原版刷怪物种表，可在 `plugins/Strata/config.yml` 根级开启 `habitat-spawns: true`，并在 Habitat 的 `spawn-tables/` 中配置后重新编译重启。
+Strata 生成的群系和遗迹结构可直接被 [Habitat](/plugins/habitat) 识别（例如在地点里写 `structure: highland:arch`）。如需在自有群系或结构中自定义原版刷怪物种表，必须在 `plugins/Strata/config.yml` 中显式声明 `namespace` 并开启 `habitat-spawns: true`，在同级目录 `Habitat/spawn-tables/`（即 `plugins/Habitat/spawn-tables/`）放置至少一份指向 Strata 自有群系或结构的有效物种表（不可指向原版、外部或原生 `data/` 定义），重新编译并完整重启后可用 `/strata inspect static <完整ID>` 核对生效摘要。

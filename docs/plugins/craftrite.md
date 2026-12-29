@@ -10,7 +10,7 @@ next:
 
 # 多方块与仪式
 
-CraftRite 用来做服务器里的**多方块/实体祭坛仪式**、**自定义矩阵工坊**以及**原版工作站自定义配方**。配置文件分别放入 `plugins/CraftRite/` 的 `structures/`、`stations/`、`recipes/` 目录（均支持任意子文件夹递归加载 `.yml` / `.yaml`）。**首次启动空目录默认不启用示例玩法**，可按需从 Studio 导出或从默认模板目录挑选参考。
+CraftRite 用来做服务器里的**多方块/实体祭坛仪式**、**自定义矩阵工坊**以及**原版工作站自定义配方**。首次启动仅在 `plugins/CraftRite/` 下创建空的 `structures/`、`stations/`、`recipes/` 目录，**不写入默认 `config.yml` 或示例配置**（三个目录均支持任意子文件夹递归加载 `.yml` / `.yaml`）。直接手写定义或从 Studio 导出后即可加载，仅需调整宿主预算或开启溢出暂存时才新建 `config.yml`。
 
 <WikiShot name="altar" caption="星辉祭坛的 Studio 预览。四角高柱用紫水晶封顶，沿地面金色斜线向内就能找到附魔台核心。" />
 
@@ -41,8 +41,8 @@ sculk_pedestal:
         lit: "true"
 ```
 
-- `core`：玩家交互触发的核心节点（固定位于 `0, 0, 0`），支持方块（`BLOCK`）或实体（`ENTITY`）。
-- `trigger`：触发动作（`RIGHT_CLICK`、`LEFT_CLICK`、`ANY_CLICK`）与手持物品（支持原版物品、`crucible:<物品ID>` 或自定义物品数据 `pdc:` 匹配）。
+- `core`：玩家交互触发的核心节点（固定位于 `0, 0, 0`），支持方块（`BLOCK`）或实体（`ENTITY`）。结构识别只检查已加载的节点。
+- `trigger`：触发动作（`RIGHT_CLICK`、`LEFT_CLICK`、`ANY_CLICK`）与手持物品（支持原版物品、`crucible:<物品ID>` 或自定义物品数据 `pdc:` 匹配，也支持 `any-of` 候选列表）。绑定独立实例时会同时核对实例标识；仪式**不会消耗**触发手上的物品或工具耐久，因此 `trigger.item` 不能填写 `use: KEEP`。
 - `properties`：可直接校验方块状态、容器槽位或实体属性：
 
 | 节点类型 | 可直接校验的 `properties` 键 | 示例 |
@@ -89,9 +89,11 @@ sculk_transmute:
 ```
 
 - `world.time`：按游戏时刻判断（含两端且支持跨午夜，如 `"13000-500"`）；还可限制 `dimension` 与 `biomes`。
-- `expression`：直接复用 [Tenon 共享条件与公式](/plugins/tenon#共享命名条件与原版事实)，支持 `conditions.<名称>`、`self.*`（玩家）、`target.*`（实体核心存在时）以及原有 `player.level` / `player.sneaking` / `player.sprinting`。
+- `expression`：直接复用 [Tenon 共享条件与公式](/plugins/tenon#共享命名条件与原版事实)，支持 `conditions.<名称>`、`self.*`（玩家）、`target.*`（实体核心存在时）以及原有 `player.level` / `player.sneaking` / `player.sprinting`。依赖缺失、字段无效或目标不存在时不会通过，取反也不会放行。
 - `world:`（结果内）：按相对核心坐标替换方块，自动随祭坛朝向旋转。
 - 指令变量支持 `@player_name`、`@player`、`@core` 及 `@<节点名>`（自动按朝向换算真实坐标）。
+- 调试与快捷触发：管理员可用 `/crt rite inspect [player]` 核查目标视线内的核心、朝向、主手与节点状态；拥有 `craftrite.rite.trigger.self`（默认开放）的玩家可执行 `/crt rite trigger`，以主手尝试触发 5 格内的右击仪式（不会代开工坊）。
+- 如需让仪式或工坊完成计入 [Mastery](/plugins/mastery) 熟练度，可在结果的 `mutations` 中添加动作 `mastery:completed`（同一订单的同一批只计一次）。
 
 ## 用仪式右键核心触发 Habitat 地点事件
 
@@ -111,6 +113,6 @@ linked_start:
 
 ## 断电保护、Parcel 暂存与重载说明
 
-- **防丢料保护**：读条期间若祭坛节点被破坏，未消耗材料会自动安全退还；如果玩家离线或背包满，产物会暂存进个人待领箱，玩家清出背包后执行 `/crt claim` 即可领取。
-- **可选接入 Parcel**：安装 [Parcel](/plugins/parcel) 后，在 `plugins/CraftRite/config.yml` 顶层开启 `parcel-overflow: true` 并执行 `/crt reload`，即可在玩家离线或背包满时将退还余料、退料和独立仪式产物安全转交至 Parcel 暂存箱（工坊成品仍留在工坊成品槽内）。
-- **配置热重载**：改完结构、工坊或非原版配方后先执行 `/crt lint` 检查，再运行 `/crt reload` 生效。管理与排查指令见 [指令与权限大全](/guide/commands#craftrite)。
+- **防丢料与订单恢复**：读条期间若祭坛节点被破坏，未消耗材料会自动安全退还；如果玩家离线或背包满，产物会暂存进个人待领箱，玩家清出背包后执行 `/crt claim` 即可领取。退还工作站余料时会在玩家数据中暂存带来源服标识的回执，若退料期间断线，请让玩家回到来源服完成自动核销。异常中断导致状态为 `UNKNOWN` 的订单不会自动重放，管理员应先用 `/crt order inspect <uuid>` 核对背包、费用与日志，完成人工补偿后再凭 `craftrite.order.resolve.global` 执行 `/crt order resolve <uuid> <rev> confirm-compensated <reason>` 结案。
+- **可选接入 Parcel**：安装 [Parcel](/plugins/parcel) 后，在 `plugins/CraftRite/config.yml` 顶层同时写入 `budgets: {}` 与 `parcel-overflow: true` 并执行 `/crt reload`（默认关闭），即可在玩家离线或背包满时将退还余料、退料和独立仪式产物逐组转交至 Parcel 暂存箱，保留物品原始数据（工坊成品仍留在工坊成品槽内；未发现 Parcel 或单组超过 2 MiB 时沿用原订单待领流程）。已进入 Parcel 投递流程的订单只会按原投递编号重试确认，不会改为直接入包。
+- **配置热重载**：改完结构、工坊、宿主预算或非原版配方后先执行 `/crt lint` 检查，再运行 `/crt reload` 生效。管理与排查指令见 [指令与权限大全](/guide/commands#craftrite)。

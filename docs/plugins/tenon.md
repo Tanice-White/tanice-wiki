@@ -10,13 +10,13 @@ next:
 
 # Tenon · 存档与条件
 
-Tenon 是全套插件的公共基础前置。对服主和配置作者而言，平时最常打交道的是三件事：**切换单服或群组数据库存档**、在 `conditions/` 写**全生态复用的共享命名条件**，以及查阅通用的**公式语法**。
+Tenon 是全套插件的公共基础前置。每台服务器只需安装一份 `Tenon.jar`（已包含调度、共享条件与可选的数据服务）。空安装启动时只创建 `plugins/Tenon/` 与 `plugins/Tenon/conditions/` 目录，不会自动生成 `config.yml`、`data.yml`、空存档或备用数据库。
 
 ## 公开数据与可选命令回执 {#catalog}
 
-管理员执行 `/tenon catalog export`，可将当前已加载插件公开的字段定义与静态样例导出为 `plugins/Tenon/public-sources.json`，再导入 [Parallax Studio](/plugins/parallax-workbenches#business-pages) 用于界面排版。导出文件不含在线玩家的真实隐私记录；增删配置中的公开对象后重新导出即可，玩家日常数据变动无需重新导出。
+管理员执行 `/tenon catalog export` 后，会先收到已受理提示，等待完成消息即可使用导出的 `plugins/Tenon/public-sources.json`（再次导出会覆盖同名文件），再导入 [Parallax Studio](/plugins/parallax-workbenches#business-pages) 用于界面排版。导出文件仅包含各插件声明的公开字段与静态样例，不查询玩家存档；增删配置中的公开对象后重新导出即可，分发前请核对样例。
 
-当成就、天赋或权限状态发生变化时，相关插件会自动通知依赖方实时复核该玩家的生效资格（例如撤销天赋后，Custody 会立即复查已装备戒指是否仍可生效），无需重新打开菜单。对于支持业务回执的指令，Visor 按钮可配置[等待结果](/plugins/visor#receipts)，确保上一笔业务明确完成后再继续后续步骤；未提供回执的普通指令仅确认已派发。
+当成就、天赋或权限状态发生变化时，相关插件会自动通知依赖方实时复核该玩家的生效资格（例如撤销天赋后，Custody 会立即复查已装备戒指是否仍可生效），无需重新打开菜单。对于支持业务回执的指令，Visor 按钮可配置[等待结果](/plugins/visor#receipts)，区分仅确认已派发、成功、失败、部分完成与结果未知。出现超时或插件停用导致的未知结果时，请先核对业务原单，不要盲目重试。命令回执仅在当前服务器进程内关联，跨服幂等与查单由各业务插件的持久化记录负责。
 
 服主使用[动态按钮](/plugins/visor#receipts)时不需要为每个页面单独配置数据库。Tenon 提供当前服务器内的只读目录视图，由各业务插件按查看者实时鉴权，玩家不能读取他人的私有记录；目录不会自动推送到其他子服，也不会替代服务端条件判定与原始账本。
 
@@ -32,14 +32,18 @@ Tenon 是全套插件的公共基础前置。对服主和配置作者而言，�
 
 ## 单服存档与群组同步（`data.yml`）
 
-服务端只需安装一份 `Tenon.jar`（存档与条件能力已包含在内）。只需要修改 `plugins/Tenon/data.yml` 这一个文件，即可在单服、群组或本地文件存档之间切换，其他插件的配置无需改动（修改存储后需重启生效）：
+未创建 `plugins/Tenon/data.yml` 时，数据服务处于 `UNCONFIGURED` 状态，调度与共享条件仍可独立运行，但依赖持久化的插件功能不可用。按需创建并修改 `plugins/Tenon/data.yml` 即可在本地文件、单服 SQLite 或群组 MySQL + Redis 之间选择存储方式，其他插件无需修改配置（变更存储设置后需重启生效）：
 
 ::: code-group
 ```yaml [单服 SQLite（推荐）]
+server-id: server-1
 storage:
   type: sqlite
+  table-prefix: "tenon_"
   sqlite:
     file: state.db
+    max-pool-size: 4
+    borrow-timeout-ms: 5000
 sync:
   type: local
 ```
@@ -55,30 +59,43 @@ storage:
     database: tanice_rpg
     username: rpg
     password: "your-password"
-    pool-size: 12
+    max-pool-size: 8
+    borrow-timeout-ms: 5000
 sync:
   type: redis
+  channel-prefix: "tenon:"
   redis:
     host: 127.0.0.1
     port: 6379
+    username: ""
     password: ""
-    channel-prefix: "tanice:"
+    database: 0
+    timeout-ms: 3000
 ```
 
 ```yaml [本地文件（轻量测试）]
+server-id: server-1
 storage:
   type: local-file
-  local-file:
-    directory: plugins/Tenon/store
 sync:
   type: local
 ```
 :::
 
-::: warning 群组服 `server-id` 与切换存储提醒
-- 多服共用同一个 MySQL 数据库与 `table-prefix` 时，每个子服都必须填写互不相同的 `server-id`（如 `survival-a`、`survival-b`），上线后不要随意改名，否则会切换实体分区数据。
-- 若启动日志提示缺少 SQLite 或 MySQL JDBC 驱动，请将对应的驱动 JAR 放入 `plugins/Tenon/drivers/` 后重启。
-- 仅修改 `storage.type` **不会自动搬运旧数据**；已有存档的服务器切换数据库前，请先停服完整备份并确认数据迁移。
+启动后请执行 `/tenon data`，待状态显示 `READY` 后再使用依赖存档的功能；`STARTING` 表示正在打开，`FAILED` 表示配置或驱动校验失败，`STOPPING` 与 `CLOSED` 不接收新请求。使用群组通知时可用 `/tenon sync` 检查连接、积压与重同步情况。
+
+| 存储与同步选项 | 适用场景与关键约束 |
+| --- | --- |
+| `storage.type: local-file` | 单服独占 `plugins/Tenon/state/`，不接受额外子配置节。识别到不支持的目录布局会拒绝打开；主文件缺失或记录损坏时保留原件供核查，不自动回滚备份。 |
+| `storage.type: sqlite` | 单服推荐。`storage.sqlite.file` 默认 `state.db`，须为 `plugins/Tenon/` 下的简单文件名并以 `.db`、`.sqlite` 或 `.sqlite3` 结尾。采用单写模式，`max-pool-size` 范围 `1` 至 `4`（默认 `4`）。 |
+| `storage.type: mysql` | 群组共享。各服须共用同一数据库与 `table-prefix`（默认 `tenon_`），并显式填写互不相同且稳定的 `server-id`；`host`、`database`、`username` 必填，`port` 默认 `3306`，`max-pool-size` 范围 `1` 至 `64`（默认 `8`），可选 `params` 附加连接参数（不可覆写连接超时或自动重连项）。要求 InnoDB 与键列 `utf8mb4_bin`。 |
+| `sync.type: redis` | 仅可搭配 `mysql` 使用，用于群组变更通知。`sync.redis.host` 必填，各服须填写相同的 `sync.channel-prefix`（默认 `tenon:`）。权威状态与切服租约仍由共享 MySQL 统一检查，单机默认 `local` 仅通知本进程。 |
+
+::: warning 严格校验、备份与切服边界
+- `data.yml` 顶层只接受 `server-id`、`storage` 与 `sync`，任意拼写错误或未知字段都会导致数据服务启动失败，绝不会退回默认存储或新建空库。
+- 若目录中已存在 `state/` 或 `state.db` 但缺少 `data.yml`，Tenon 会主动禁用存储；请先恢复原配置并核对后端、库名、表前缀、文件名与 `server-id` 再启动。
+- 仅修改 `storage.type` **不会自动搬运旧数据**。已有存档的服务器切换存储前，务必停服完整备份；数据库备份时请同时保留状态表、租约表与删除版本表。
+- 若启动日志提示缺少 SQLite 或 MySQL JDBC 驱动，请将对应驱动 JAR 放入 `plugins/Tenon/drivers/` 后重启。
 :::
 
 ### 各插件数据命名空间
@@ -87,7 +104,7 @@ sync:
 
 | 命名空间 | 对应插件 | 存了什么数据 |
 | --- | --- | --- |
-| `charter` / `charter_progress` | Charter | 玩家成就进度、解锁状态、直接资格与离线结算去重记录（备份还原须一并保留） |
+| `charter` / `charter_progress` / `charter_first` / `charter_first_pending` | Charter | 玩家成就进度、解锁状态、直接资格、离线结算回执与全服首次登记（备份还原须按同一时间点成套保留） |
 | `mythattr` | MythAttr | 玩家基础属性、资源余额、持久化 Buff 与标签 |
 | `lineage` | Lineage | 持久化的阵营归属与个体外交声明 |
 | `visor` | Visor | 玩家的 HUD 开关偏好和界面样式选择 |
@@ -100,14 +117,16 @@ sync:
 
 ## 共享命名条件与原版事实 {#共享命名条件与原版事实}
 
-你可以在 `plugins/Tenon/conditions/` 下任意建子目录放 `.yml` / `.yaml`，定义跨插件复用的命名条件（开服加载，修改后重启生效；表达式字符串需要加引号）：
+你可以在 `plugins/Tenon/conditions/` 下任意建子目录放 `.yml` / `.yaml`，定义跨插件复用的命名条件（重启时递归加载；空目录合法；包括常量在内的表达式字符串均须加引号）：
 
 ```yaml
 night: "world.time >= 23000 || world.time <= 500"
 available: "conditions.night && !world.thundering"
 ```
 
-写好后，在 **MythAttr 资源流**、**Impulse 规则**、**CraftRite 配方** 以及 **Habitat 地点/事件** 里都可以直接写 `conditions.available` 引用。条件名在整个 `conditions/` 目录下必须唯一，子目录不构成命名空间。
+写好后，在 **MythAttr 资源流**、**Impulse 规则**、**CraftRite 配方** 以及 **Habitat 地点/事件** 里都可以直接写 `conditions.available` 引用。条件名在整个 `conditions/` 目录下必须唯一，子目录与文件名不构成命名空间。重复键、循环或缺失引用、错误类型、非 UTF-8 文件或符号链接会使整组命名条件不可用（不使用命名引用的独立表达式不受影响）。
+
+命名条件受安全上限约束：目录最多 32 层、4096 个文件、单文件 1 MiB、总计 8 MiB、最多 4096 条定义；引用最多嵌套 24 层，单条展开后最多 4096 字符。执行 `/tenon conditions` 可查看加载状态与错误，执行 `/tenon conditions info <id>` 可核对指定条件的展开表达式。
 
 ### 全生态通用的原版状态事实
 
@@ -116,33 +135,35 @@ available: "conditions.night && !world.thundering"
 | `self.submerged`、`self.in_water`、`self.sneaking` | 实体处于水下、接触水、潜行（布尔） |
 | `self.sprinting`、`self.level` | 玩家疾跑（布尔）、原版经验等级（数值） |
 | `target.*` | 与 `self.*` 相同，读取本次判断的目标实体 |
-| `world.time`、`world.raining`、`world.thundering` | 游戏内时间（`0..23999` tick）与世界级下雨 / 雷暴状态 |
-| `world.biome.<id>` / `world.biome.minecraft.<id>` | 所在位置的生物群系（优先取地点坐标，否则取 `self` 位置） |
-| `world.dimension.<id>` | 按世界资源键判断（如 `world.dimension.overworld`，也支持 `normal`/`nether`/`the_end`） |
+| `world.time`、`world.raining`、`world.thundering` | 游戏内世界时间（`0..23999` tick，独立于现实时间）与世界级下雨 / 雷暴状态（不按群系推断局部降水） |
+| `world.biome.<id>` / `world.biome.minecraft.<id>` | 所在位置的生物群系（优先取地点坐标，否则取同世界 `self` 位置；仅读取已加载区块） |
+| `world.dimension.<id>` / `world.dimension.minecraft.<id>` | 按世界资源键判断（如 `world.dimension.overworld`，也支持 `normal` / `nether` / `the_end` 等环境小写名） |
+
+维度与生物群系的短名默认匹配 `minecraft` 命名空间。需要忽略命名空间时可写 `any_namespace.<path>`；键名含特殊字符时可使用 `encoded.x<hex>`（将完整 `namespace:path` 按 UTF-8 编为小写十六进制）或 `any_namespace.encoded.x<hex>`（仅编码路径）。
 
 其他已安装插件会自动补充各自的通用条件字段：
-- **MythAttr**：`self.stat.<id>`、`self.resource.<id>`（及 `.max`/`.ratio`/`.contribution`）、`self.buff.<id>`、`self.tag.<id>`（同时支持 `target.*`）
+- **MythAttr**：`self.stat.<id>`、`self.resource.<id>`（及 `.max` / `.ratio` / `.contribution`）、`self.buff.<id>`、`self.tag.<id>`（同时支持 `target.*`）
 - **Charter**：`self.permission.<node>`、`self.capability.<node>`、`self.achievement.<id>`（同时支持 `target.*`）
-- **Lineage**：`relation.self`、`relation.ally`、`relation.neutral`、`relation.enemy`（按 `self → target` 方向）
+- **Lineage**：`relation.self`、`relation.ally`、`relation.neutral`、`relation.enemy`（按 `self → target` 方向读取全局静态关系）
 - **Crucible**：`self.item.<slot>.active`、`self.item.<slot>.is.<id>`、`self.item.external.is.<id>`（同时支持 `target.*`）
 - **Mastery**：`self.mastery.level.<skill>`、`self.mastery.active.<node>`（同时支持 `target.*`）
 
 ::: warning 缺失数据默认不通过
-实体离线、区块未加载、缺少目标或对应插件未安装时，缺失字段会被视为不可用并使整条判断不通过，**即使加了 `!` 取反也不会放行**。
+条件求值区分通过、不通过与不可用三种结果，只有明确通过时才放行。实体离线、区块未加载、缺少目标、依赖过期或撤销、或对应插件未安装时，缺失字段会被视为不可用，**即使加了 `!` 取反也不会放行**。
 :::
 
 ## 公式语法 {#公式语法}
 
-全生态的数值公式和条件表达式共用同一套公式语法：
+全生态的数值公式和条件表达式共用同一套基础运算符与函数写法：
 
 ### 运算与比较符号
 
 | 用途 | 写法 | 说明 |
 | --- | --- | --- |
-| 加减乘除取余 | `+` `-` `*` `/` `%` | 支持小数；除以 0 自动按 `0` 处理，不会报错 |
+| 加减乘除取余 | `+` `-` `*` `/` `%` | 支持小数；除以 0 按表达式引擎安全规则处理，避免崩溃 |
 | 大小比较 | `==` `!=` `<` `<=` `>` `>=` | 判断相等或大小关系 |
 | 且 / 或 / 非 | `&&` `\|\|` `!` | 组合多个条件（**不能写** `and` / `or`） |
-| 条件分支 | `条件 ? 成立值 : 不成立值` | 例如 `self.sneaking ? 8.0 : 4.0` |
+| 条件分支 | `条件 ? 成立值 : 不成立值` | 供支持三元表达式的数值公式使用，如 `self.sneaking ? 8.0 : 4.0` |
 
 ### 常用数学函数
 
@@ -150,23 +171,25 @@ available: "conditions.night && !world.thundering"
 | --- | --- | --- |
 | `min(a, b)` / `max(a, b)` | 取较小值 / 较大值 | `max(4, 20 / action.rate)` |
 | `clamp(x, lo, hi)` | 将数值限制在区间内 | `clamp(self.stat.armor, 0, 500)` |
-| `abs(x)` | 取绝对值 | `abs(x - y)` |
+| `abs(x)` / `sqrt(x)` | 取绝对值 / 平方根 | `abs(x - y)`、`sqrt(self.level)` |
 | `floor(x)` / `ceil(x)` / `round(x)` | 向下取整 / 向上取整 / 四舍五入 | `floor(self.stat.strength / 5)` |
 
-查看 Tenon 运行与数据库状态的指令见 [指令与权限大全](/guide/commands#tenon)。
+查看 Tenon 运行、宿主队列、数据库与同步状态的完整指令见 [指令与权限大全](/guide/commands#tenon)。
 
 ## 并发和主线程时间
 
-主机参数在重启后生效。用 `/tenon status` 看有效线程数、每插件上限和 JDBC 池占用，再看数据库等待与回调等待发生在哪一段。修改吞吐参数不会改变玩家资格或同一请求的去重规则。
+如需调整调度线程与回调预算，可按需创建 `plugins/Tenon/config.yml`（未知字段会阻止启动；省略参数采用默认值；所有主机与连接池参数均在重启后生效）。执行 `/tenon status`、`/tenon host list`、`/tenon host info <host>` 与 `/tenon data` 可定位排队发生在调度队列、获取连接、执行 SQL 还是主线程回调阶段。修改吞吐参数不会改变玩家资格或同一请求的去重规则。
 
 | 文件 | 参数 | 默认行为 |
-|---|---|---|
-| `config.yml` | `io-workers` | 0 为自动，按 JVM 可用处理器数取 4 至 16。手动设为 2 至 64。 |
-| `config.yml` | `io-workers-per-plugin` | 0 为自动，取总数一半向下取整，最多 8。手动值至少 1 且小于总数。 |
-| `data.yml` | `storage.sqlite.max-pool-size` | SQLite 默认最多 4 个连接，按需创建。读可并行，写入先排队取得写权限。 |
-| `data.yml` | `storage.mysql.max-pool-size` | MySQL 默认最多 8 个连接，范围 1 至 64。 |
-| `data.yml` | `storage.sqlite.borrow-timeout-ms`、`storage.mysql.borrow-timeout-ms` | 默认 5000 毫秒。SQLite 写入排队与获取连接共用这段等待时间。 |
+| --- | --- | --- |
+| `config.yml` | `io-workers` | 默认 `0`（自动按 JVM 可用处理器数取 `4` 至 `16`）；手动范围 `2` 至 `64`。 |
+| `config.yml` | `io-workers-per-plugin` | 默认 `0`（自动取总数一半向下取整，最多 `8`）；手动至少 `1` 且小于 `io-workers`。 |
+| `config.yml` | `spare-drain-micros` | 所有宿主合计的刻尾额外回调借时上限，默认 `16000` 微秒（范围 `0` 至 `16000`）；设为 `0` 仅用常规额度。 |
+| `config.yml` | `idle-commit-wakeup` | 默认 `true`，允许在刻尾剩余时间内唤醒就绪回调；服务端环境不支持时自动回退按刻派发。 |
+| `data.yml` | `storage.sqlite.max-pool-size` | SQLite 范围 `1` 至 `4`（默认 `4`）。读可并行，写入先排队取得写权限。 |
+| `data.yml` | `storage.mysql.max-pool-size` | MySQL 范围 `1` 至 `64`（默认 `8`）。 |
+| `data.yml` | `storage.sqlite.borrow-timeout-ms`、`storage.mysql.borrow-timeout-ms` | 默认 `5000` 毫秒（范围 `500` 至 `300000`）。SQLite 写入排队与获取连接共用这段等待时间。 |
 
-例如 JVM 报告 16 个可用处理器时，自动配置为 16 个 I/O 工作线程，每插件最多 8 个。每名玩家同时只允许一笔 Custody 交换。不同玩家可并行，连接池容量不会让 SQLite 同时提交多笔写入。排查时按顺序检查任务排队、获取连接、执行 SQL 和等待主线程回调。
+内置配额上限为最多 64 个宿主、每宿主最多 64 个子队列（共享 64 个在途任务、256 MiB 预留与 2 个 CPU 执行位），全局预留上限 1 GiB。数据会话按后端容量独立准入，数据库排队不会挤占普通文件读取线程。
 
-`config.yml` 的 `spare-drain-micros` 是就绪回调共享的额外时间上限，默认 16000 微秒，设为 0 时只用常规额度。启用 `idle-commit-wakeup` 可在主线程空闲时接收后台完成信号。只在本刻仍有时间时继续处理，避免将所有结果留到下一刻。单次回调执行中不能抢占，耗时操作仍应留在后台。
+例如 JVM 报告 16 个可用处理器时，自动配置为 16 个 I/O 工作线程，每插件最多 8 个。每名玩家同时只允许一笔 Custody 交换，不同玩家可并行，连接池容量不会让 SQLite 同时提交多笔写入。主线程每刻常规共享 1 ms 预算，单次回调执行中不能抢占；若 `host info` 显示回调峰值过高，应拆分耗时逻辑留在后台执行。

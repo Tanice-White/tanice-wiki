@@ -18,7 +18,7 @@ Paper 26.2 原生支持大量新物品特性——比如自定义攻击距离、
 
 ```yaml
 royal_blade:
-  material: IRON_SWORD
+  material: iron_sword
   components:
     clear_vanilla_attributes: true
     rarity: EPIC
@@ -34,13 +34,13 @@ royal_blade:
 - `rarity`：物品名称颜色稀有度，可选 `COMMON`（白）、`UNCOMMON`（黄）、`RARE`（青）、`EPIC`（紫）。
 - `glint`：强制开启或关闭附魔流光特效。
 - `tooltip_style`：使用资源包里的自定义提示框边框贴图。
-- `custom_model_data`：支持 1.21.4+/26.2 的四段模型数据格式：`floats`、`flags`、`strings`、`colors`。
+- `custom_model_data`：支持直接写单个数字，或 1.21.4+/26.2 的四段模型数据格式：`floats`、`flags`、`strings`、`colors`。
 
 皮革护甲、头颅和药水还能直接改染色、护甲纹饰和皮肤材质：
 
 ```yaml
 knight_helm:
-  material: LEATHER_HELMET
+  material: leather_helmet
   components:
     dyed_color: "#2C3E50"
     armor_trim:
@@ -50,7 +50,7 @@ knight_helm:
 
 ```yaml
 boss_trophy:
-  material: PLAYER_HEAD
+  material: player_head
   components:
     profile:
       name: "FrostQueen"
@@ -65,7 +65,7 @@ boss_trophy:
 
 ```yaml
 halberd:
-  material: IRON_SWORD
+  material: iron_sword
   components:
     swing_animation:
       type: STAB
@@ -78,22 +78,24 @@ halberd:
 ```
 
 - `swing_animation`：`type` 可选 `WHACK`（挥砍）、`STAB`（突刺）、`NONE`（无动作）；`duration` 控制挥动时长（`1..200` tick）。
-- `attack_range`：设置近战最小/最大攻击距离，以及判定宽容度。
+- `attack_range`：可直接写单个数字（如 `attack_range: 4.5`），或展开配置 `min_reach`、`max_reach`、`min_creative_reach`、`max_creative_reach`、`hitbox_margin` 与 `mob_factor`。
 - `minimum_attack_charge`：范围 `0..1`，限制冷却进度低于这个比例时挥不出攻击。
 
 ### 让任意武器能右键格挡
 
 ```yaml
 tower_shield_sword:
-  material: IRON_SWORD
+  material: iron_sword
   components:
     blocks_attacks:
       block_delay_seconds: 0.1
       disable_cooldown_scale: 1.0
-      bypassed_by: "#minecraft:bypasses_shield"
+      angle: 90.0
+      base: 0.0
+      factor: 1.0
 ```
 
-此外还支持原版 `piercing_weapon`（穿透突刺武器）与 `kinetic_weapon`（动能冲刺武器）参数，字段名和原版一致。
+`blocks_attacks` 也可简写为 `true`，或按需指定 `block_sound`、`disable_sound`。此外还支持原版 `piercing_weapon`（穿透突刺武器，可简写为 `true` 或配置 `deals_knockback`、`dismounts`、`sound`、`hit_sound`）与 `kinetic_weapon`（动能冲刺武器，支持 `contact_cooldown_ticks`、`delay_ticks`、`forward_movement`、`damage_multiplier` 及 `damage_condition` / `knockback_condition` / `dismount_condition`）。
 
 ## 把普通物品改成穿戴装备或滑翔翼
 
@@ -101,7 +103,7 @@ tower_shield_sword:
 
 ```yaml
 frost_wings:
-  material: FEATHER
+  material: feather
   components:
     equippable:
       slot: CHEST
@@ -114,6 +116,7 @@ frost_wings:
     break_sound: "minecraft:entity.item.break"
 ```
 
+- `equippable` 还支持 `equip_sound`、`camera_overlay`、`dispensable` 与 `equip_on_interact`。
 - `damage_resistant`：填入伤害标签（带 `#` 前缀，如 `#minecraft:is_fire`），让掉落在地上的物品不怕火烧岩浆。
 - `max_damage`：自定义最大耐久值。
 
@@ -123,42 +126,40 @@ frost_wings:
 
 ```yaml
 crimson_elixir:
-  material: POTION
+  material: potion
   components:
     potion_color: "#EF4444"
     consumable:
-      consume_seconds: 1.2
+      seconds: 1.2
       animation: DRINK
-      has_consume_particles: false
+      particles: false
     food:
       nutrition: 2
       saturation: 1.5
       can_always_eat: true
     use_cooldown:
       seconds: 6.0
-      cooldown_group: "rpg:healing_potion"
+      group: "rpg:healing_potion"
     use_remainder: "crucible:empty_crystal_vial"
 ```
 
-- `consumable.animation` 支持 12 种动作：`NONE`、`EAT`、`DRINK`、`BLOCK`、`BOW`、`SPEAR`、`CROSSBOW`、`SPYGLASS`、`TOOT_HORN`、`BRUSH`、`BUNDLE`、`TRIDENT`。
-- `use_remainder`：用完后退回的空瓶或剩余物品，可以写原版材质（如 `GLASS_BOTTLE`），也可以写 `crucible:<物品ID>` 退回另一件自定义物品。
-- `death_protection`：让物品拥有类似不死图腾的免死效果。
+- `consumable`：支持直接写秒数，或展开填写 `seconds`、`animation`、`sound`、`particles`；`animation` 支持 12 种动作：`NONE`、`EAT`、`DRINK`、`BLOCK`、`BOW`、`SPEAR`、`CROSSBOW`、`SPYGLASS`、`TOOT_HORN`、`BRUSH`、`BUNDLE`、`TRIDENT`。
+- `use_cooldown`：支持直接写秒数，或展开填写 `seconds` 与冷却分组 `group`。
+- `use_remainder`：用完后退回的空瓶或剩余物品，可以写原版材质（如 `glass_bottle`），也可以写 `crucible:<物品ID>` 退回另一件自定义物品（可堆叠物品不能内嵌唯一单件 UUID 物品作为余物）。
+- `death_protection`：设为 `true` 让物品拥有类似不死图腾的免死效果。
 
 ## 自定义挖掘工具
 
-给自定义镐子、斧头配置挖掘速度和可掉落方块标签：
+给自定义镐子、斧头配置基础挖掘速度与耐久损耗：
 
 ```yaml
 mithril_pickaxe:
-  material: DIAMOND_PICKAXE
+  material: diamond_pickaxe
   components:
     tool:
-      default_mining_speed: 1.5
+      default_mining_speed: 6.0
       damage_per_block: 1
-      rules:
-        - blocks: "#minecraft:mineable/pickaxe"
-          speed: 10.0
-          correct_for_drops: true
+      can_destroy_in_creative: true
 ```
 
 ## 可用组件总表

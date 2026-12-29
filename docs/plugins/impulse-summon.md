@@ -16,84 +16,114 @@ next:
 
 ## 做出第一组悬浮飞剑
 
-下面配一个按一下就能在身旁召出 3 把环绕飞剑、上限最多 6 把的技能：
+先在 `plugins/Impulse/attacks/escort.yml` 定义召唤物使用的攻击模板，再在 `plugins/Impulse/skills/escort.yml` 中配置召唤技能（每次召出 2 把、同组上限 6 把）：
 
 ```yaml
-summon_prism:
+# plugins/Impulse/attacks/escort.yml
+escort_dash:
+  type: projectile
+  range: 18
+  radius: 0.35
+  max-targets: 3
+  step:
+    path:
+      type: DASH_THROUGH
+      duration: 6
+      tracking: TRACK
+      lock-ticks: 4
+      overshoot: 1
+      curve: { type: bowed, side: 0.5, up: 0.2 }
+    contact: { once-per-target: true, accepted-only: true }
+    impact: { formula: "attacker.spell_power * 0.9", tags: [damage.magic] }
+```
+
+```yaml
+# plugins/Impulse/skills/escort.yml
+escort:
   gate:
     cooldown: 40
     costs: { start: { mana: 25 } }
   drive: { mode: ONCE }
   summon:
     group: prism_guard
-    count: 3
+    mode: APPEND
+    count: 2
     max-count: 6
-    mode: ADD
     interval: 18
     windup: 6
     formation:
-      type: CIRCLE
-      radius: 1.8
-      height: 1.2
-    path:
-      type: dash_through
-      speed: 1.8
-    impact:
-      formula: "attacker.spell_power * 0.9"
-      tags: [damage.magic]
+      frame: OWNER
+      distribution:
+        type: CIRCLE
+        radius: 1.8
+        up: 1.2
+    attacks: [escort_dash]
 ```
 
-- `group`：给这批飞剑起个分组名，用来算数量上限，以及后面按快捷键召回、清空或指定集火。
-- `count` / `max-count`：每次招几把，以及这一组最多同时存在几把。
-- `mode`：再次释放时是继续追加（`ADD`）还是替换掉旧的。召唤物每次出手时会锁定当时的攻击者属性，途中换装只影响下一次出击。
+- `group`：给这批飞剑起个分组名（不同主人可用同名组），用来算数量上限，以及后面按快捷键召回、驻守、移除、清空或指定集火。
+- `count` / `max-count`：每次招几把，以及这一组最多同时存在几把（`max-count: 0` 表示不另设组上限，受全服 `policy.instances.max-per-world` 与 `work-per-world` 约束）。
+- `mode`：可选 `TOGGLE`（默认，已有成员时免费清空）、`SPAWN`（已有成员时拒绝重复创建）或 `APPEND`（同技能追加成员，已有成员保留节奏与命中记录）。召唤物每次出手时会锁定当时的攻击者属性，途中换装只影响下一次出击。
 
 ## 排布队形（`formation:`）
 
-飞剑平时待机时会按设定好的队形浮在玩家周围，内置 4 种排布方式：
+飞剑平时待机时会按 `formation.distribution` 排布在玩家周围，内置 4 种排布方式（均写在 `formation.distribution` 下，使用局部坐标 `side`、`up`、`forward`）：
 
 ::: code-group
 ```yaml [圆环 CIRCLE]
 formation:
-  type: CIRCLE
-  radius: 2.0
-  height: 1.4
+  frame: OWNER
+  distribution:
+    type: CIRCLE
+    radius: 2.0
+    up: 1.4
+    degrees-per-tick: 5
 ```
 
 ```yaml [横列 LINE]
 formation:
-  type: LINE
-  spacing: 0.9
-  back: 1.2
-  height: 1.5
+  frame: OWNER
+  distribution:
+    type: LINE
+    spacing: 0.9
+    forward: -1.2
+    up: 1.5
 ```
 
 ```yaml [扇翼 FAN]
 formation:
-  type: FAN
-  radius: 2.2
-  angle: 130
-  height: 1.4
+  frame: OWNER
+  distribution:
+    type: FAN
+    radius: 2.2
+    angle: 130
+    up: 1.4
+    layers: 2
+    layer-spacing: 0.8
+    layer-rise: 0.5
 ```
 
 ```yaml [自定义点 POINTS]
 formation:
-  type: POINTS
-  points:
-    - { x: -1.2, y: 1.6, z: -0.8 }
-    - { x: 0.0,  y: 2.1, z: -1.0 }
-    - { x: 1.2,  y: 1.6, z: -0.8 }
+  frame: OWNER
+  distribution:
+    type: POINTS
+    points:
+      - { side: -1.2, up: 1.6, forward: -0.8 }
+      - { side: 0.0,  up: 2.1, forward: -1.0 }
+      - { side: 1.2,  up: 1.6, forward: -0.8 }
 ```
 :::
 
-除了队形，还可以在 `formation:` 里微调手感：
+除了队形，还可以在 `formation:` 里微调参考系与运动手感：
 
-- `follow`：飞剑跟着玩家走时的平滑速度和拉回距离。
-- `recovery`：冲出去打完一轮后，飞回队形的速度和过渡效果。
-- `recall`：玩家手动按召回键时的归位速度。
+- `frame`：可选 `OWNER`（随主人水平朝向）、`WORLD`（固定世界朝向）或 `INERTIAL`（按水平位移限速转向）。
+- `follow`：飞剑跟随移动的 `rate`、`max-speed`、`acceleration`、`deceleration` 与 `turn-degrees`（或写 `rigid: true` 直接到位）。
+- `recovery`：两招之间的位置锚点 `anchor`（`OWNER` 回槽、`TARGET` 保持距目标 `distance`、`HOLD` 原地停留）以及出招前 `pullback` 后撤蓄势。
+- `recall`：失去目标或手动召回时的无伤归位方式（`path: LINEAR` / `ARC` / `TELEPORT` 与 `ticks`）。
 
-## 做出错峰齐射的节奏感
+## 做出错峰齐射与条件选招
 
-如果 6 把飞剑同一帧一起冲出去会显得很乱，用 `stagger` 和 `stagger-order` 让它们依次错开几 tick 出击，观感会好很多：
+如果多把飞剑同一帧一起冲出去会显得很乱，用 `stagger` 和 `stagger-order` 错开出手；同时可通过 `targeting` 控制感知与反击威胁，通过 `controller` 让飞剑按距离或血量切换招式：
 
 ```yaml
 summon:
@@ -102,28 +132,41 @@ summon:
   stagger-order: center_out
   interval: 20
   windup: 5
-  burst: 2
-  on-loss: RETARGET
+  burst: { count: 2, interval: 8 }
+  on-loss: CANCEL
   targeting:
+    origin: OWNER
+    priority: RETALIATE
+    memory-ticks: 60
+    retaliate-on-neutral: true
     range: 16.0
+    chase-range: 20.0
+  attacks: [escort_dash, escort_arc]
+  controller:
+    type: distance
+    within: 4
+    near: escort_arc
+    far: escort_dash
 ```
 
-- `stagger`：每两把飞剑之间错开多少 tick 出手。
-- `stagger-order`：先派哪一把出去，可选 `index`（按召唤顺序）、`nearest`（离敌人最近优先）、`random`（随机）或 `center_out`（从剑阵正中间向两侧依次飞出）。
-- `interval` / `windup` / `burst`：每轮攻击间隔、出击前蓄势时间和单轮连击次数。
-- `on-loss`：冲到一半目标死了或跑远了怎么办（立刻转火下一个目标，还是先回阵）。
+- `stagger` / `stagger-order`：相邻出发名次间隔的 tick 数（按攻击间隔取模保持均匀分布），次序可选 `index`、`nearest`、`random` 或 `center_out`。
+- `interval` / `windup` / `burst`：每轮攻击间隔、出击前蓄势时间和单轮连击配置（`burst.count` 1–16，连击间隔 `burst.interval` 须容纳最长招式耗时）。
+- `on-loss`：攻击途中目标失效时选 `CANCEL`（立即中断）或 `COAST`（沿原轨迹走完，接触仍复核关系与保护）。
+- **威胁与反击判定（`targeting`）**：内置优先级 `priority` 可选 `FOCUS`（默认，优先主人集火）、`THREAT`（仅查候选对主人的主动敌意，主人对候选的敌意不会反向计入）、`RETALIATE`（优先近期对主人造成有效生命或护盾损失的攻击者，默认 `memory-ticks: 60`）与 `NEAREST`。开启 `retaliate-on-neutral: true` 后允许对向主人产生有效威胁的中立生物反击，停战与友方保护仍严格生效；也可用 `filter`、`score`、`allocation` 与 `max-per-target` 自定义目标打分与分散锁定。
+- **按条件选招（`controller`）**：支持 `type: distance` 简写或 `type: rules` 规则链（可读取 `distance`、`launches`、`threat`、`recent`、`target_health_ratio`、`target_buff`、`owner_resource`），省略则按 `attacks` 列表轮转。
 
-## 三种俯冲路线（`path:`）
+## 常见召唤轨迹（`step.path:`）
 
 | 路线名 | 飞出效果 | 适合做什么 |
 | --- | --- | --- |
-| `dash_through` | 蓄力后直线高速穿刺并冲过目标 | 泰拉棱镜、穿心飞剑 |
-| `arc_around` | 走弧线从目标侧翼划过 | 浮游镰刀、月牙飞刃 |
-| `arc_return` | 弧线打中后顺势画圈折返回到身旁 | 回旋盾刃、护卫浮游炮 |
+| `DASH_THROUGH` | 蓄力后直线或微弯（`curve: { type: bowed, ... }`）穿刺冲过目标 | 泰拉棱镜、穿心飞剑 |
+| `ARC_AROUND` | 无伤切入后沿指定 `angle` 与 `planes` 倾角绕目标横扫 | 浮游镰刀、月牙飞刃 |
+
+（回旋折返轨迹 `ARC_RETURN` 用于普通单次/引导投射技能，见 [攻击形态与模板](/plugins/impulse-delivery#3-飞行弹道-projectile)。）
 
 ## 在战斗中手动指挥剑阵
 
-配合 [规则与表达式](/plugins/impulse-rules)，你可以给武器绑上「平砍集火」「按 `G` 键一键召回」「潜行右键收起剑阵」：
+配合 [规则与表达式](/plugins/impulse-rules)，你可以给武器绑上「平砍集火」「按 `G` 键一键召回」「潜行左键收起剑阵」或「驻守原地」：
 
 ```yaml
 rules:
@@ -137,5 +180,6 @@ rules:
 ```
 
 - `focus`：你平砍打中谁，剑阵就在接下来的 `duration` tick 里优先集火谁。
-- `recall`：把飞出去的剑立刻叫回身边。
-- `remove` / `clear`：按最早/最新收回指定数量，或直接清空整组飞剑。
+- `recall`：把飞出去的剑立刻叫回身边（驻守状态也会借此恢复跟随）。
+- `remove` / `clear`：按最早/最新收回指定数量（`{ group: ..., count: 1, order: newest }`），或直接清空整组飞剑。
+- `object: { op: guard, group: prism_guard }`：在技能规则中调用，可将剑阵的阵型与索敌中心固定在发令时的脚下与朝向，实现定点哨戒驻守。

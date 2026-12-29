@@ -10,36 +10,37 @@ next:
 
 # Buff 效果
 
-MythAttr 的自定义 Buff 配在 `plugins/MythAttr/buffs.yml` 里，用来做原版药水实现不了的各种状态：加攻击力、可叠层的霜噬减速、各来源独立的流血计数、霸体标签、互斥光环等等。
+MythAttr 的自定义 Buff 配在 `plugins/MythAttr/buffs/` 目录下（支持任意子目录与 `.yml`、`.yaml` 文件名），用来做原版药水实现不了的各种状态：加攻击力、可叠层的霜噬减速、各来源独立的流血计数、霸体标签、互斥光环等等。
+
+**每个文件的顶层键直接写 Buff ID，不要加 `buffs:` 外层包装**；同目录树内 Buff ID 不可重复，根目录存在旧版 `buffs.yml` 或文件内使用 `buffs:` 包装都会导致校验失败。
 
 ## 写第一个可叠层 Buff
 
-下面定义一个最多叠 3 层的「战意」Buff，每层加 2 点攻击并授予实体标签 `state.buff.focus`（20 TPS 下 `100` tick 约为 5 秒）：
+在 `plugins/MythAttr/buffs/combat.yml` 中定义一个最多叠 3 层的「战意」Buff，每层加 2 点攻击并授予实体标签 `state.buff.focus`（20 TPS 下 `100` tick 约为 5 秒）：
 
 ```yaml
-buffs:
-  battle_focus:
-    duration_ticks: 100
-    clock_type: ONLINE_TIME
-    stacking:
-      ownership: PER_SOURCE
-      mode: STACK_UP_TO_MAX
-      max_stacks: 3
-      refresh: REFRESH
-    modifiers:
-      - { stat: attack, bucket: FLAT, value: 2, scale_by_stacks: true }
-    granted_entity_tags: [state.buff.focus]
-    persistent: false
+battle_focus:
+  duration_ticks: 100
+  clock_type: ONLINE_TIME
+  stacking:
+    ownership: PER_SOURCE
+    mode: STACK_UP_TO_MAX
+    max_stacks: 3
+    refresh: REFRESH
+  modifiers:
+    - { stat: attack, bucket: FLAT, value: 2, scale_by_stacks: true }
+  granted_entity_tags: [state.buff.focus]
+  persistent: false
 ```
 
 - `modifiers`：支持 `FLAT`、`INC`、`MORE`、`FINAL_FLAT` 四档加成；百分比 `+10%` 填 `0.10`，`scale_by_stacks: true` 表示效果随当前层数倍增。
 - `granted_entity_tags`：Buff 生效期间给目标贴上的标签，可直接配合 [Impulse](/plugins/impulse) 控场拦截（如 `unstoppable` 霸体、`stunned` 眩晕）或在条件中用 `self.tag.<标签>` 判断。
 - `persistent`：是否随玩家存档保存（临时战斗 Buff 保持 `false`；设为 `true` 时须在 `config.yml` 中开启 `storage.enabled: true` 才会跨重启保留）。
-- **快速测试**：重载后执行 `/mythattr buff apply @s battle_focus 3 600`（临时给 600 tick 方便观察），再配合 `/mythattr buff list @s` 与 `/mythattr stat explain @s attack` 核对加成。
+- **快速测试**：重载后执行 `/mythattr buff apply @s battle_focus 3 600`（临时给 600 tick 方便观察），再配合 `/mythattr buff list @s` 与 `/mythattr stat explain @s attack` 核对加成。按来源精确撤销可用 `/mythattr buff withdraw @s <buff> <source>`（来源 UUID 从 `buff list` 查看，无来源贡献填 `none`），按 Buff 自身标签批量驱散可用 `/mythattr buff dispel @s <tag>`（自动匹配子标签，如 `curse` 会一并驱散 `curse.frost`）。
 
 ## 常用进阶字段速查
 
-简单 Buff 也支持简写形式（直接写 `duration`、`tags` 与 `modifiers: { move_speed: 0.03 }`）；需要免疫抑制、互斥组或周期效果时，可在 `buffs.yml` 中使用以下进阶字段：
+简单 Buff 也支持简写形式（直接写 `duration`、`tags` 与 `modifiers: { move_speed: 0.03 }`）；需要免疫抑制、互斥组或周期效果时，可在 `buffs/` 下的 YAML 中使用以下进阶字段：
 
 | 字段 | 说明 |
 | --- | --- |
@@ -68,6 +69,6 @@ buffs:
 
 ## 模板职责边界提醒
 
-`buffs.yml` 只定义状态本身的时长、叠层、修饰器、标签与互斥关系；「何时施加 Buff」以及「持有该 Buff 时触发什么技能或额外伤害」统一交给 [Crucible 物品规则](/plugins/crucible) 或 [Impulse 规则](/plugins/impulse-rules) 配置。
+`buffs/` 下的配置文件只定义状态本身的时长、叠层、修饰器、标签与互斥关系；「何时施加 Buff」以及「持有该 Buff 时触发什么技能或额外伤害」统一交给 [Crucible 物品规则](/plugins/crucible) 或 [Impulse 规则](/plugins/impulse-rules) 配置。
 
 联动插件还支持按施法来源精确增减层数、精确消耗指定层数、微调剩余时长或暂停与恢复计时：计时暂停期间属性与标签保持生效，到期和周期回调同步冻结；多来源共享同一时钟时不允许单方暂停或调时。手动测试 Buff 的指令见 [指令与权限大全](/guide/commands#mythattr)。

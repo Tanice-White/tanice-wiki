@@ -10,13 +10,17 @@ next:
 
 # 技能与按键
 
-Impulse 负责主动技能、伤害规则（`damage.yml`）、空间投递、悬浮剑阵、生物行为配置（`behaviors/`）以及战斗触发规则。技能文件放在 `plugins/Impulse/skills/` 下，快捷键与全局防护上限写在 `plugins/Impulse/impulse.yml`。
+Impulse 负责主动技能、伤害规则（`damage.yml`）、空间投递、悬浮剑阵、生物行为配置（`behaviors/`）以及战斗触发规则。
+
+首次启动时，插件只在 `plugins/Impulse/` 下创建五个空内容目录：`skills/`、`attacks/`、`rules/`、`behaviors/` 和 `extensions/`，**不写入示例或默认配置文件**；根配置文件 `impulse.yml` 与 `damage.yml` 均可按需自行创建（缺少 `impulse.yml` 时仍会正常加载各内容目录；缺少 `damage.yml` 时自动使用 `impulse:raw` 原版减免）。
+
+启用 Impulse 前，必须先在 `MythAttr/stats/` 定义生命资源（其 `max_stat` 绑定 `minecraft:max_health`）并在 `MythAttr/config.yml` 将 `health_bar.resource` 设为该资源 ID；未绑定生命资源时 Impulse 会拒绝启动。
 
 Impulse 里的技能是**通用招式库**，本身不写死绑定某一件武器；具体哪把武器按什么键放哪个技能，统一在 [Crucible 物品规则](/plugins/crucible#给武器绑上技能和战斗效果) 中配置。
 
 ## 让玩家从菜单使用技能
 
-Visor 为可选依赖；未安装 Visor 时，原版左右键仍可触发已装备的单次技能，蓄力松手与滚轮调节需要配套 Visor 客户端。按需授予默认关闭的 `impulse.input`，菜单按钮执行 `/impulseinput left` 或 `/impulseinput right`，请求本人当前装备的单次技能；客户端握手成功后还可使用 `/impulseinput visor:按键名`。消耗、冷却与按键上下文由 Impulse 复核，不要把管理指令作为普通玩家入口。
+Visor 为可选依赖；未安装 Visor 时，原版左右键仍可触发已装备的单次技能，蓄力松手与滚轮调节需要配套 Visor 客户端（安装或移除 Visor 后请重启服务器）。按需授予默认关闭的 `impulse.input`，菜单按钮执行 `/impulseinput left` 或 `/impulseinput right`，请求本人当前装备的单次技能；客户端握手成功后还可使用 `/impulseinput visor:按键名`。消耗、冷却与按键上下文由 Impulse 复核，指令被接收不保证技能已结算，不要把管理指令作为普通玩家入口。
 
 ## 写出第一个技能
 
@@ -67,30 +71,43 @@ visor:
 - **不要**把自定义键命名为 `left` 或 `right`，也不要把同一个默认键同时分给两个快捷键。
 - **每按键冷却 HUD 绑定**：Impulse 会自动向 [Visor](/plugins/visor) 同步每个输入槽的技能状态与冷却进度，样式模板可直接绑定 `impulse:slot.<key>` 和 `impulse:cd.<key>`（例如 `impulse:cd.recall`、`impulse:cd.left`）。
 
-## 冷却、耗蓝、门禁与冷却遮罩（`gate:` 与 `cue:`）
+## 冷却、充能、预留扣费与门禁（`gate:` 与 `cue:`）
 
 ```yaml
 frost_burst:
   gate:
     cooldown: "24 / max(0.5, action.rate)"
+    cooldown-start: RELEASE
+    cooldown-group: dash
+    charges: 2
+    recovery: SERIAL
+    shared-cooldown: { group: combat, ticks: 4 }
     buffer: 4
     cancel-from: 10
     cancel-until: 16
     permission: "cap:skill.frost_burst"
     costs:
       start:
-        mana: 15
         stamina: 5
+      reserve:
+        amounts: { mana: 15 }
+        commit: RELEASE
+        timeout: 100
+        on-interrupt: RELEASE
   cue:
     start: "citadel:frost_burst"
     item-cooldown: ALWAYS
 ```
 
-- `cooldown`：支持整数或公式（单位 tick，20 tick = 1 秒）。
-- `buffer` / `cancel-from` / `cancel-until`：预输入缓冲与连招取消窗口。
-- `costs.start` / `costs.periodic`：起手一次性扣除（任一不足则不扣费）与引导模式周期扣费。
+- **充能与冷却池**：`cooldown` 支持整数或公式（起手时求值并向上取整，单位 tick）；`charges`（`1..64`，默认 `1`）配置充能次数，`recovery` 可选 `SERIAL`（排队逐层恢复）或 `PARALLEL`（各层独立计时）；同一 `cooldown-group` 下的技能共享充能池，容量与恢复方式须一致。
+- **冷却起算点与公共冷却**：`cooldown-start` 默认 `START`，也可设为 `RELEASE`（进入生效期）、`HIT`（首次有效接触）或 `END`（自然完成），延后计时时起手先占位，未达成指定阶段则自动归还；`shared-cooldown` 声明独立的公共冷却组，始终从起手计算。管理员与规则可通过 `/impulse skill cooldown`、`/impulse skill charges` 或规则 `cooldown:` 动作动态调整、暂停、恢复或重置冷却与充能。
+- **三段式付费（`costs`）**：
+  - `start`：起手一次性扣除（任一项不足则整单不扣，每项最多 16 种资源）。
+  - `reserve`：起手先冻结 MythAttr 自管资源（不支持映射生命与原版平台资源），在 `commit: RELEASE` 或 `HIT` 时整批提交一次；`timeout` 默认 `1200` tick，被打断时默认 `on-interrupt: RELEASE` 释放预留（设为 `COMMIT` 则在打断时尝试扣费）。
+  - `periodic`：仅限 `CHANNEL` 引导模式，写 `{ interval: 20, amounts: { mana: 2 }, on-failure: SKIP }`；余额不足时默认 `END` 结束引导，设 `SKIP` 则跳过本期投递、下期重试。
+- `buffer` / `cancel-from` / `cancel-until`：预输入缓冲与普通连招取消窗口。
 - `cue.item-cooldown`：控制是否同步显示原版物品冷却遮罩与 ActionBar 冷却提示（可设 `ALWAYS`、`NEVER` 或留空采用默认策略）。
-- `gate.permission` 支持三种门禁前缀：
+- `gate.permission` 支持三种门禁前缀（施放准入、回调返回与后续持续动作推进前均会复查，玩家以外的实体无法通过）：
 
 | `gate.permission` 示例 | 判断来源 |
 | --- | --- |
@@ -116,54 +133,128 @@ drive:
 ```yaml [引导 CHANNEL]
 drive:
   mode: CHANNEL
-  max-ticks: 60
-  interval-ticks: 10
+  active: 60
+  interval: 10
 ```
 :::
 
 - **ONCE**：点按即发。
-- **CHARGE**：按住蓄力，松手或蓄满释放，伤害公式可用 `action.rate` 读取蓄力比例。若希望满蓄后持续保持姿态、等玩家松手才发射，设置 `hold: true` 并通过物品 `right` 或已注册的 `visor:` 按键触发（需配套客户端传回松手动作；命中、装备等自动触发不带松手动作）。
-- **CHANNEL**：按住期间每 `interval-ticks` 触发一次判定。
+- **CHARGE**：按住蓄力，松手或蓄满释放，伤害公式可用 `charge` 或 `action.rate` 读取蓄力比例。若希望满蓄后持续保持姿态、等玩家松手才发射，设置 `hold: true` 并通过物品 `right` 或已注册的 `visor:` 按键触发（需配套客户端传回松手动作；命中、装备等自动触发不带松手动作）。
+- **CHANNEL**：按住期间持续 `active` tick（设为 `0` 表示无期限引导，需主动释放或打断），每 `interval` tick 触发一次判定。
 
-## 生物按条件持续选招（`behaviors/*.yml`）
+## 动作控制与条件连招（`action:`） {#动作控制与连招}
 
-除了固定时间轴外，还可以用 `type: impulse:decision` 让生物根据自身血量、目标距离与技能冷却持续挑选招式，并在 [Habitat 生物配置](/plugins/habitat#装配生物-actors-yml) 中通过 `behavior: example_decision` 挂载：
+在技能下配置 `action:`，可细粒度控制动作类别、打断/取消阶段、打断后硬直以及基于命中或落空结果的分支连招：
 
 ```yaml
-# plugins/Impulse/behaviors/example.yml
-example_decision:
-  type: impulse:decision
-  interval: 10
-  retry: 5
+first:
+  attack: ray
+  drive: { windup: 1, active: 1, recovery: 3 }
+  action:
+    category: spell
+    priority: 2
+    interruptible: [WINDUP, RECOVERY]
+    cancellable: [RECOVERY]
+    interrupt-recovery: 2
+    projectiles: KEEP
+    branches:
+      - { input: left, outcome: HIT, from: 2, until: 8, skill: follow }
+      - { input: left, outcome: MISS, from: 5, until: 8, skill: retry }
   rules:
-    - when: "target.present && target.distance <= 4"
-      skill: example_near
-      wait: 30
-    - when: "target.present && self.health_ratio < 0.5"
+    - { trigger: hit, target: hit, interrupt: { category: spell, priority: 3 } }
+    - { trigger: hit, target: hit, block: { category: spell, ticks: 10 } }
+```
+
+- **类别与打断规则**：`category` 默认 `default`；规则 `block` 在 `1..1200` tick 内禁用该类别的新施放（单实体最多同时禁用 64 类），`interrupt` 按优先级（`0..1000000`）与 `interruptible` 阶段打断目标动作；主动取消与技能衔接看 `cancellable`。两份阶段列表默认均含 `WINDUP`、`CHARGING`、`ACTIVE`、`RECOVERY`，留空则禁止。
+- **硬直与已发弹体**：外部打断或主动取消后，`interrupt-recovery`（`0..1200` tick）阻止该实体发起新动作；`projectiles` 默认 `KEEP`（已发弹体继续飞行），设 `CANCEL` 则一并撤销。
+- **结果分支连招（`branches`）**：最多 16 条，按顺序选首个匹配项；窗口 `from`（默认 `0`）至 `until`（上限 `1200`）从上个动作启动时计。`outcome` 可选 `ANY`（默认）、`HIT`（已确认命中）、`MISS`（自然结束且未命中）、`COMPLETE`（自然结束）或 `INTERRUPTED`（被打断或取消）。分支窗口替代普通 `gate.cancel-from` / `cancel-until`，目标技能独立检查权限、资源与冷却。
+
+## 主动防御窗口（`defenses:` 与 `defense:`） {#主动防御窗口}
+
+先在 `plugins/Impulse/damage.yml` 的 `defenses:` 下声明格挡、招架或闪避窗口，再在技能顶层写 `defense: <窗口ID>` 绑定即可（带防御窗口的技能不能搭配 `costs.reserve`、`cooldown-start: HIT`、`summon` 或 `behavior`）：
+
+```yaml
+# plugins/Impulse/damage.yml
+defenses:
+  guard:
+    mode: reduce
+    outcome: block
+    reduction: 0.6
+    delay_ticks: 1
+    duration_ticks: 8
+    max_hits: 1
+    priority: 10
+    source: other
+    match: { all: [damage.physical], none: [damage.unblockable] }
+    direction: front
+    angle: 120
+```
+
+```yaml
+# plugins/Impulse/skills/guard.yml
+raise_guard:
+  defense: guard
+  gate:
+    cooldown: 20
+    costs:
+      start: { stamina: 4 }
+```
+
+- `mode` 可选 `accept`（保留原伤并标记成功）、`reduce`（按 `reduction ∈ (0, 1)` 减伤）、`negate`（全额抵消）与 `deflect`（抵消并默认输出偏转结果）；`outcome` 默认取模式名，可自定义为 `block`、`dodge`、`parry` 等。
+- `channel` 可选 `any`、`active`、`vanilla`；`source` 可选 `any`、`other`、`self`、`direct`、`indirect`、`environment`；`angle`（默认 `360`）缩小扇形角度时，通过 `direction`（`front` / `right` / `back` / `left`）限定来袭方向。
+- 仅对指向生命资源且公式结果大于零的伤害生效，按 `priority` 从高到低匹配首个窗口；在受击者的 `trigger: defense` 规则中可用 `event.defended`、`event.defense.<结果>`、`event.prevented` 或 `event.defense_failed` 触发反击与回复（详见 [规则与表达式](/plugins/impulse-rules)）。
+
+## 生物按条件持续选招与状态机（`behaviors/*.yml`）
+
+除了固定时间轴外，还可以用 `type: impulse:decision` 让生物根据自身血量、目标距离、技能冷却与会话状态持续选招，并在 [Habitat 生物配置](/plugins/habitat#装配生物-actors-yml) 中通过 `behavior: example_phases` 挂载：
+
+```yaml
+# plugins/Impulse/behaviors/phases.yml
+example_phases:
+  type: impulse:decision
+  interval: 5
+  retry: 5
+  states: [idle, charging, counter]
+  counters: { hits: 2 }
+  timers: { pause: 20 }
+  events:
+    damaged: { add: { hits: 1 } }
+  perception:
+    radius: 12
+    interval: 10
+    line-of-sight: true
+    relation: ENEMY
+    priority: recent_attacker
+    memory-ticks: 100
+    preempt: true
+    hold-ticks: 20
+  pursuit: { distance: 20, forget-after: 60 }
+  movement: { anchor: origin, radius: 16, speed: 1, return-distance: 1 }
+  rules:
+    - when: "local.state.idle && target.present && self.health_ratio < 0.5"
+      once: true
+      change: { state: charging, set: { hits: 0 } }
+      wait: 1
+    - when: "local.state.charging && target.present"
       skill: example_held
       max-ticks: 12
       on-timeout: release
-      wait: 20
+      interrupt-when: "local.count.hits >= 2"
+      on-result:
+        natural: { state: idle, restart: pause }
+        interrupted: { state: counter }
+        denied: { state: counter }
+    - when: "local.state.counter && target.distance <= 4"
+      skill: example_near
+      on-result:
+        natural: { state: idle, restart: pause }
 ```
 
-- `rules` 从上往下按顺序匹配，找到首个条件成立且不在冷却的技能后施放；若选到带 `hold: true` 的蓄力技能，可通过 `max-ticks` 与 `on-timeout`（如 `release`）控制生物最长蓄力时间。
-- 持续决策仅挂载于生物，不能填入技能自身的 `behavior` 字段。同屏生物较多时可保留默认错峰检查，并用 `/impulse status` 观察决策队列状态。
+- **会话状态机**：可在决策中声明 `states`（首项为初始状态，可读 `local.state.<名>` 与 `local.elapsed`）、`counters`（上限 `1..1000000`，可读 `local.count.<名>`）与 `timers`（时长 `1..1200` tick，可读 `local.timer.<名>`），三类合计最多 32 项。规则支持 `once: true`、`change` 状态迁移、`interrupt-when` 运行中打断以及 `on-result`（`natural` / `denied` / `interrupted` 及细分的 `cancelled` / `invalid` / `cost` / `rebind`）与 `events`（`hit` / `kill` / `damaged`）。
+- **感知、优先级、追击与返回**：`perception.priority` 支持 `nearest`（默认）、`farthest` 与 `recent_attacker`（配合 `memory-ticks` 优先近期造成有效生命或护盾损失的攻击者）；开启 `preempt: true` 并设 `hold-ticks` 允许生物按周期改选严格更优的目标。`pursuit` 与 `movement`（`anchor` 可选 `origin`、`position`、`target`）控制追击与回程范围；生物不主动攻击玩家时，优先核对 [Lineage](/plugins/lineage) 的敌对关系、视线阻挡与区域保护。
+- 持续决策仅挂载于生物，不能填入技能自身的 `behavior` 字段。对 `hold: true` 的蓄力或无期限引导，必须声明正数 `max-ticks` 与 `on-timeout`（`release` 或 `interrupt`）。同屏生物较多时可保留默认错峰检查，并用 `/impulse status` 观察 `decisions` 与 `sensing` 队列状态。
 
-### 生物感知、追击与返回
-
-在行为配置中与 `rules` 同级添加 `perception`、`pursuit` 和 `movement`，即可统一控制生物的索敌范围、视线要求、追击距离与脱战回位行为：
-
-```yaml
-example_watch:
-  type: impulse:decision
-  perception: { radius: 8, interval: 10, line-of-sight: true, relation: ENEMY }
-  pursuit: { distance: 16, forget-after: 40 }
-  movement: { anchor: origin, radius: 16, speed: 1, return-distance: 1 }
-```
-
-上例让生物每 10 tick 检索 8 格内视线可达的敌对目标，最远追击 16 格；离开出生锚点超过 16 格后自动返回，回到 1 格内停止。生物不主动攻击玩家时，优先核对 [Lineage](/plugins/lineage) 的敌对关系、视线阻挡与区域保护。
-
-## 在 Visor 显示个人实时战斗统计
+## 在 Visor 显示个人战斗统计与按需统计
 
 启用 [Visor](/plugins/visor) 侧栏后，可直接在 `plugins/Visor/hud.yml` 的 `lines` 中加入以下占位符（自动包含归属于该玩家的召唤物贡献）：
 
@@ -178,7 +269,7 @@ panels:
 ```
 
 - **有效统计口径**：伤害按实际扣除的生命计算（目标剩 6 血时打出 20 伤最多记 6）；治疗只统计明确标记施加者的有效回复（自然回复、回蓝和上限变化不计入）。
-- **按需累计**：累计值在玩家打开首个引用统计键的界面时开始计算，多个面板共用计数，最后一个相关界面关闭后自动清零。
+- **按需累计**：累计值在玩家打开首个引用统计键的界面时开始计算，多个面板共用计数，最后一个相关界面关闭后自动清零。除 Visor 侧栏外，外部插件还可按需订阅单场战斗的扩展统计（包含溢出治疗、护盾吸收、主动格挡减免、打断次数、投射物拦截、去重控场时长以及按技能统计的施放/命中/目标数）；未订阅时不保留战斗历史，无需额外 YAML 配置。
 - 可在 `plugins/Impulse/impulse.yml` 中调整统计窗口与刷新频率（修改后 `/impulse reload` 生效）：
 
 ```yaml
@@ -187,6 +278,6 @@ statistics:
   refresh-ticks: 10       # 范围 1–1200，修改时保留累计值
 ```
 
-## 控场拦截与服务器兼容
+## 控场拦截、脱战计时与服务器兼容
 
-在 `plugins/Impulse/impulse.yml` 的 `policy:` 下统一管理控场拦截标签（如 `deny-actor-tags` 眩晕/沉默、`deny-target-tags` 无敌、`deny-dash-tags` 定身、`deny-external-tags` 霸体）以及每世界同屏上限。若服务器安装了常见反作弊插件（如 `GrimAC`），保持默认配置即可正常共存，无需手动关闭常规移动反作弊检测。
+在 `plugins/Impulse/impulse.yml` 的 `policy:` 下统一管理控场拦截标签（如 `deny-actor-tags` 眩晕/沉默、`deny-target-tags` 无敌、`deny-dash-tags` 定身、`deny-external-tags` 霸体）、脱战超时 `combat-timeout-ticks`（默认 `100`，范围 `1..1200`）、时间轴/决策预算以及每世界同屏上限。若服务器安装了常见反作弊插件（如 `GrimAC`），拉弓姿态告警会自动按需豁免，冲刺与击退仍正常受检，用 `/impulse status` 可核对对接计数。

@@ -10,11 +10,11 @@ next:
 
 # 伤害与原版接管
 
-在生态分工中，**原版药水/装备/附魔到统一属性的映射、药水接管与实体排除**由 `MythAttr` 负责，而**玩家近战输入公式、分类型与混合伤害结算、原版战斗附魔与区域保护策略**统一归口在 `plugins/Impulse/damage.yml`。
+在生态分工中，**原版药水/装备/附魔到统一属性的映射、药水接管与实体排除**由 `MythAttr` 负责（`plugins/MythAttr/vanilla.yml` 与 `config.yml` 按需自行创建），而**玩家近战输入公式、分类型与混合伤害结算、主动防御窗口、原版战斗附魔与区域保护策略**统一归口在 `plugins/Impulse/damage.yml`。
 
 ## 让药水、装备和附魔提供属性（`MythAttr/vanilla.yml`） {#让药水-装备和附魔提供属性-mythattr-vanilla-yml}
 
-在 `plugins/MythAttr/vanilla.yml` 的 `mappings:` 下，可以把原版药水、原版武器/护甲与原版附魔直接映射到 `stats.yml` 中注册好的统一属性（`level * 系数` 按当前药水等级或附魔等级计算，系数可为负）：
+在 `plugins/MythAttr/vanilla.yml` 的 `mappings:` 下，可以把原版药水、原版武器/护甲与原版附魔直接映射到 `stats/` 下注册好的统一属性（`level * 系数` 按当前药水等级或附魔等级计算，系数可为负）：
 
 ```yaml
 mappings:
@@ -38,7 +38,7 @@ mappings:
 
 ## 拦截、缩放或转译原版药水（`MythAttr/vanilla.yml`）
 
-不想让原版力量药水或剧毒破坏 RPG 数值平衡时，可在 `plugins/MythAttr/vanilla.yml` 的 `potions.rules` 中逐个放行、禁用、缩放，或转译为 MythAttr 自定义 Buff（`buff` 填已经在 `buffs.yml` 中注册好的 Buff ID）：
+不想让原版力量药水或剧毒破坏 RPG 数值平衡时，可在 `plugins/MythAttr/vanilla.yml` 的 `potions.rules` 中逐个放行、禁用、缩放，或转译为 MythAttr 自定义 Buff（`buff` 填已经在 `buffs/` 下注册好的 Buff ID）：
 
 ```yaml
 potions:
@@ -65,10 +65,22 @@ potions:
 
 ## 单一伤害与分类型混合伤害（`Impulse/damage.yml`） {#单一伤害与分类型混合伤害-impulse-damage-yml}
 
-安装 [Impulse](/plugins/impulse) 后，默认规则为 `default_rule: impulse:configured`，由 `plugins/Impulse/damage.yml` 统一处理玩家近战输入、各类伤害公式、暴击、抗性与公共减伤（以下为局部示例，新增 `holy` 或 `mixtures` 时请保留其余内置 `damage_types`）：
+启用 [Impulse](/plugins/impulse) 前，必须先在 `MythAttr/stats/` 定义生命资源（`max_stat` 绑定 `minecraft:max_health`）并在 `MythAttr/config.yml` 将 `health_bar.resource` 设为该资源 ID；未绑定时 Impulse 会拒绝启动，单独设置 `damage.yml` 的 `default_resource` 无法代替生命绑定。
+
+Impulse 首次启动**不会自动生成 `damage.yml`**。省略 `damage.yml` 时默认使用 `impulse:raw`（保留原版减免，生命资源取自 MythAttr，`worldguard` 准入为 `auto`）；需要自定义公式、暴击、抗性或主动防御窗口时，自行创建 `plugins/Impulse/damage.yml`，并声明 `default_resource`、`default_rule`、`admission` 和 `enchantments`：
 
 ```yaml
+default_resource: hp
 default_rule: impulse:configured
+
+admission:
+  worldguard: auto
+  require_admission: false
+
+enchantments:
+  disable-all-combat: false
+  rules: {}
+
 player_melee: 'attacker.attack * (0.2 + 0.8 * cooldown * cooldown)'
 
 damage_types:
@@ -94,17 +106,21 @@ mixtures:
 final_formula: 'damage * (1 - clamp(target.damage_reduction, 0, 1)) * (1 - clamp(target.protection, 0, 0.8))'
 ```
 
-- **玩家普攻接管（`player_melee`）**：玩家直接近战攻击时，按攻击冷却进度 `cooldown`（`0..1`）和攻击者属性计算输入（满冷却默认读取 `attacker.attack`）；原版跳劈触发时使用一次配置暴击倍率。若希望完全退回原版数值减免，可移除 `player_melee` 并改设 `default_rule: impulse:raw`。
-- **分类型伤害（`damage_types`）**：内置 `physical`、`physical.projectile`、`magic`、`fire`、`explosion`、`fall`、`true_damage`、`void` 与 `default`（兜底未匹配标签）。标签按点号分段选取最具体匹配（例如 `damage.physical.melee` 匹配 `physical`）。
+- **玩家普攻接管（`player_melee`）**：玩家直接近战攻击时，按攻击冷却进度 `cooldown`（`0..1`）和攻击者属性计算输入（满冷却默认读取 `attacker.attack`，仅在 `impulse:configured` 下可用）；原版跳劈触发时使用一次配置暴击倍率。若希望退回原版数值减免，可移除 `player_melee` 并改设 `default_rule: impulse:raw`，或直接删除 `damage.yml` 后重载。
+- **分类型伤害（`damage_types`）**：按需配置 `physical`、`fire`、`magic`、`true_damage` 及兜底项 `default` 等类型。标签按点号分段选取最具体匹配（例如 `damage.physical.melee` 匹配 `physical`）；多个无从属关系的类型会拒绝请求，混合伤害须通过 `mixtures` 定义。
 - **混合伤害（`mixtures`）**：将一击按自定义比例或公式拆成 2–32 种分量（如 `flame_blade` 60% 物理 + 40% 火焰），分别通过各自的防御与抗性后合并，**全击只结算一次暴击判定、护盾吸收、扣血与命中事件**。技能 `impact.tags` 填 `[damage.flame_blade]` 即可调用，并用 `/impulse damage sim me 100 tags damage.flame_blade` 随时试算。
-- **公共末段减伤（`final_formula`）**：对参与合并的各分量之和执行一次；设 `apply_final: false` 的类型（如默认 `true_damage` 与 `void`）跳过公共减伤，仍检查免疫与护盾吸收。
+- **公共末段减伤（`final_formula`）**：对参与合并的各分量之和执行一次；设 `apply_final: false` 的类型（如 `true_damage`）跳过公共减伤，仍检查免疫与护盾吸收。
+- **战斗准入（`admission`）与主动防御（`defenses`）**：`admission.worldguard` 支持 `auto`、`required` 与 `'off'`，`require_admission: true` 要求至少一个可用保护适配或第三方提供者，`required_providers` 可强制指定保护提供者与策略名。`defenses:` 下可声明格挡、招架、闪避等主动防御窗口，供技能绑定（详见 [Impulse 技能与按键](/plugins/impulse#主动防御窗口)）。
 - 仅接触不造成伤害或击杀的效果，可在 Impulse 技能投递段设置 `impact.operation: contact`。
 
 ## 排除展示 NPC 与选择存档字段（`MythAttr/config.yml`）
 
-`plugins/MythAttr/config.yml` 控制哪些实体不纳入 RPG 属性管辖、哪些角色自有数值需要保存，以及推送给 Visor 的资源映射：
+`plugins/MythAttr/config.yml` 按需自行创建，用来控制生命绑定、实体排除、角色存档与 Visor 映射：
 
 ```yaml
+health_bar:
+  resource: hp
+
 control:
   exclude-tags: [display_npc]
   velocity: false
@@ -116,9 +132,10 @@ storage:
   resources: [mana]
 ```
 
+- `health_bar.resource`：**默认留空（不绑定生命）**。接入战斗系统或需要同步原版生命时填入已在 `stats/` 定义且 `max_stat` 绑定 `minecraft:max_health` 的资源 ID（如 `hp`）。`integrations.visor.surface` 默认留空，只发布 `mythattr:*` 数据绑定，不会自动挂载面板。
 - `control.exclude-tags`：给展示型 NPC 生物打上对应计分板标签，即可让 MythAttr 与 Impulse 跳过它（盔甲架默认已排除）。
-- `health_bar.resource` 与 `integrations.visor.surface`：`health_bar.resource`（默认 `hp`）指定的生命资源，其 `max_stat` 必须绑定 `minecraft:max_health`；`integrations.visor.surface` 默认留空，只发布 `mythattr:*` 数据绑定，不会自动挂载面板。
 - `storage`：**默认关闭（`enabled: false`）**，仅保存玩家自己的基础属性、自定义资源以及显式持久化 Buff/标签；**不要把生命资源、`food`、`saturation` 或 `air` 写进 `storage.resources`**，这些由原版存档负责。装备与饰品属性由 Crucible 在玩家进服就绪后自动重新生效。
+- **增量落盘与安全恢复**：本地 JSON 模式下，每位玩家仅保留最新一份待写入快照，发生磁盘错误时退避重试并在停服时冲刷；主档路径受阻但目录可写时会写入 `.recovery` 停服恢复文件，重启后自动择新恢复。接入 Tenon 统一数据服务时按租约与修订号校验所有权并在停服时统一冲刷，可通过 `/mythattr lint` 核对恢复中、待写入与失败计数。
 
 ::: warning 修改存档策略必须重启，切换存储不会自动迁档
 - 调整 `storage` 配置后须重启服务端，`/mythattr reload` 不会切换存储策略。

@@ -10,15 +10,17 @@ next:
 
 # 播放与运行控制
 
-Parallax 负责在 Minecraft 3D 世界中播放程序化刀光、粒子、3D 网格动画、投影贴花、双端光束、镜面地表、世界空间伤害飘字、局部环境氛围与镜头后处理效果。`.paxe` 作品由服务端下发给已连接的客户端；贴图、资源索引和自定义着色器由客户端从资源包读取。
+Parallax 负责在 Minecraft 3D 世界中播放程序化刀光、粒子、3D 网格动画、投影贴花、双端光束、镜面地表、世界空间伤害飘字、局部环境氛围与镜头后处理效果。把 Studio 导出的 `.paxe` 放在服务端即可，客户端会按需请求获准播放的作品，Paper 校验观看资格后加密分片下发；自包含作品无需额外资源包，使用外部贴图、网格或自定义着色器的作品仍由客户端从资源包读取，插件不会发送外部素材。
 
 ## 三步把作品放进服务器
 
-1. 在离线桌面软件 [Parallax Studio](/plugins/parallax-studio) 中制作并导出 `.paxe` 作品与配套资源包。
-2. 把导出的 `.paxe` 文件放进服务端 `plugins/Parallax/effects/`，执行 `/px reload` 后用 `/px effect list` 和 `/px lint` 核对加载状态。
-3. 仅将作品依赖的渲染资源合并到玩家资源包。不要放入 `.paxe`。播放时用 `/px status <玩家名>` 查看挂载状态。
+首次启动仅创建 `plugins/Parallax/` 及其子目录 `effects/` 和 `world-placements/`，不会自动写入 `config.yml`、`placements.yml` 或示例文件；空目录可直接启动。
 
-安装与画面设置见 [客户端画面与诊断](/plugins/parallax-client)，完整权限说明见 [指令与权限大全](/guide/commands#parallax)。
+1. 在离线桌面软件 [Parallax Studio](/plugins/parallax-studio) 中制作并导出 `.paxe` 作品（单个文件最大 `32 MiB`）与配套资源包。
+2. 把导出的 `.paxe` 文件放进服务端 `plugins/Parallax/effects/`，执行 `/px reload` 后用 `/px effect list` 和 `/px lint` 核对加载状态。
+3. 若作品引用外部贴图、资源索引或 GLSL 着色器，请让玩家启用配套资源包并保留路径与大小写（无需放入 `.paxe`）；只修改时间轴、发射参数或动画而外部素材未变时，替换服务端同名 `.paxe` 并 `/px reload` 即可，玩家无需换包。播放时用 `/px status <玩家名>` 查看挂载状态。
+
+安装与画面设置见 [客户端画面与诊断](/plugins/parallax-client)，完整细粒度权限说明见 [指令与权限大全](/guide/commands#parallax)。
 
 ## 公开作品预热
 
@@ -33,11 +35,13 @@ transfer:
 
 `transfer` 可配置项如下：
 
-| 配置项 | 默认值 | 说明 |
-| --- | --- | --- |
-| `transfer.prewarm` | `[]` | 公开预热作品名列表（不带 `.paxe` 扩展名，最多 64 项）；对所有已连接玩家开放，勿填写私有作品，高频小作品排在前面；名单外作品在玩家可见时按需加载 |
-| `transfer.join-delay-ticks` | `40` | 玩家进服连接后延迟开始预热的 tick 数 |
-| `transfer.global-slices-per-tick` | `8` | 全服每 tick 的作品下发并发上限 |
+| 配置项 | 默认值 | 范围与说明 |
+| --- | ---: | --- |
+| `transfer.prewarm` | `[]` | 最多 64 个不重复的已加载作品名（省略 `.paxe`），按名单顺序通告；对所有已握手玩家开放下载，勿加入私有作品，高频小作品排在前面；名单外作品仅在收到可见播放时按需授权 |
+| `transfer.join-delay-ticks` | `40` | `1–1200`，建立连接后延迟开始发送预热分片的 tick 数；正在播放的作品优先下发，不受此延迟限制 |
+| `transfer.global-slices-per-tick` | `8` | `1–64`，全服每 tick 最多发送的成品分片数（每片最多 24 KiB 成品数据） |
+
+离开可见范围或撤销预热后，失去全部授权的连接无法继续下载（已交付内容无法撤回）。删除或改名作品时，请同步更新 `transfer.prewarm` 再重载。
 
 ## 多种播放与跟随方式
 
@@ -52,28 +56,33 @@ transfer:
 | 双端光束连接实体或世界终点 | `/px play Beam on Steve target @p target-offset 0 1 0 for 80` |
 | 创建重启保留的命名持久摆放 | `/px play Gate at 20 72 -10 save spawn_gate` |
 
-- **四种跟随模式（`follow ... mode`）**：支持 `position`（仅跟随位置）、`yaw`（跟随水平朝向）、`pose`（完整姿态）与 `motion`（随运动方向对齐），均可叠加 `offset <x> <y> <z>`。
-- **动态目标终点**：支持 `target <实体> [target-offset ...]` 或 `target-at <x> <y> <z>`，并可用 `target-param <参数名>` 指向作品中声明的世界空间点参数，适合制作闪电链、引导激光与锁定追踪效果。
-- **可见玩家筛选**：加 `to <玩家>` 可让演出仅对指定玩家可见（如个人剧情、独立指引或个人抽卡演出）。
-- **播放天空图层作品**：沿用同一套 `/px play` 命令，可见半径决定哪些玩家收到作品，画面覆盖范围由作品内天空图层的尺寸或视角决定。测试有限平面类天空窗口时，请在锚点可见范围内从平面正面观察，避免被方块遮挡；更新作品时请同步分发 Studio 同一次导出的客户端资源包。
+- **四种跟随模式（`follow ... mode`）**：支持 `position`（仅跟随位置）、`yaw`（默认，跟随水平朝向）、`pose`（完整姿态）与 `motion`（随运动方向对齐），均可叠加 `offset <x> <y> <z>`。玩家省略起点时，临时播放位于视线前方，保存摆放使用当前位置；控制台播放需显式指定 `at`、`on` 或 `follow`。
+- **动态目标终点**：支持 `target <实体> [target-offset ...]` 或 `target-at <x> <y> <z>`，并可用 `target-param <参数名>` 指向作品中声明的世界空间点参数（默认 `Target`），起终点须在同一世界，适合制作闪电链、引导激光与锁定追踪效果。
+- **可见玩家筛选与时长**：加 `to <玩家>` 可让演出仅对指定玩家可见（支持单个在线玩家名、逗号分隔的多个名字或一个原生选择器，使用选择器另需 `minecraft.command.selector`）；`for` 支持 `<tick数>`、`infinite` 或 `forever`（省略时使用作品推荐时长），也可用 `rev <正整数>` 指定修订号。指定 `to` 后默认不限同世界距离，私播建议显式指定 `radius`。
+- **播放天空图层作品**：沿用同一套 `/px play` 命令，可见半径决定哪些玩家收到作品，画面覆盖范围由作品内天空图层的尺寸或视角决定。测试有限平面类天空窗口时，请在锚点可见范围内从平面正面观察，避免被方块遮挡；仅在新增或更改外部贴图与着色器时才需同步分发新的客户端资源包。
 
 ## 运行期热控制特效实例
 
-正在播放或已持久摆放的特效实例（支持用 `@last` 指代刚创建的实例）可在运行期实时操控，无需重新播放：
+正在播放或已持久摆放的特效实例（支持完整 UUID、唯一前缀、持久名称或用 `@last` 指代刚创建的实例）可在运行期实时操控，无需重新播放：
 
 | 控制需求 | 指令示例 | 说明 |
 | --- | --- | --- |
 | 查看作品公开参数与段落 | `/px effect info Storm` | 列出作品声明的公开参数、信号、段落与默认时长 |
+| 查看实例状态与字段 | `/px instance info @last` | 查看运行进度、公开参数与事件字段 |
 | 热修改公开参数 | `/px instance param @last Intensity 0.75` | 实时调整粒子、网格、贴花或后处理的公开参数 |
 | 发送出生事件 | `/px instance emit @last burst=1` | 向运行中的实例主动推送一次带字段的触发事件 |
 | 切换时间轴段落 | `/px instance section @last jump climax` | 支持立即跳转（`jump`）或播完当前段后切换（`queue`） |
-| 暂停、恢复与变速 | `/px instance speed @last 1.5` | 支持 `pause`、`resume`、`restart` 及 `(0, 16]` 倍速调节 |
+| 暂停、恢复、重启与变速 | `/px instance speed @last 1.5` | 支持 `pause`、`resume`、`restart` 及 `0.0001–16` 倍速调节 |
 | 重定向位置、跟随或目标 | `/px instance target @last at 10 70 10` | 支持 `move`、`follow`、`target` 或 `target clear` |
-| 柔和收尾停止 | `/px stop @last drain` | 停止继续发射，让已有粒子和拖尾自然消散；也可用 `detach` 原地定格并排空尾段 |
+| 实时更换临时实例观众 | `/px instance audience @last to Steve,Alex` | 支持 `world`、`none` 或 `to <玩家>`，保留播放进度（不适用于持久摆放与插件作用域实例） |
+| 柔和收尾或定格排空 | `/px stop @last drain` | 停止继续发射并播完尾段；也可用 `/px instance detach @last` 原地定格并排空尾段 |
+| 永久删除持久摆放 | `/px instance delete spawn_gate` | 停止已保存的运行时摆放会保留记录（可用 `restart` 重启），彻底移除请用 `delete` |
+
+临时观众名单中的玩家离线、切换世界、死亡或进入旁观模式后会被自动移出，重新加入后需重新授权。
 
 ## 静态常驻摆放（`placements.yml`）
 
-除命令创建的运行时持久摆放外，还可以在 `plugins/Parallax/placements.yml` 中声明静态场景特效（如主城传送门、副本入口光柱），修改后执行 `/px reload` 生效：
+除命令创建的运行时持久摆放（写入 `world-placements/` 并在重启后自动恢复）外，还可以在 `plugins/Parallax/placements.yml` 中声明静态场景特效（如主城传送门、副本入口光柱），修改后执行 `/px reload` 生效：
 
 ```yaml
 placements:
@@ -85,33 +94,48 @@ placements:
     seed: 0
 ```
 
-- 相同配置重载时保持原实例与播放进度；修改配置自动替换，删除条目自动移除。文件声明的摆放不可被游戏内命令误覆盖或删除。
+- 名称长 1–48 位，以小写字母或数字开头，可含小写字母、数字、下划线和连字符；与运行时保存的摆放不能重名。半径默认 `64` 格，种子默认 `0`。
+- 相同配置重载时保持原实例与播放进度；修改配置自动替换，删除条目自动移除。文件声明的摆放不可被游戏内命令误覆盖或删除；清空全部文件摆放可写 `placements: {}` 或移走文件后重载。
 - 玩家进入 `radius` 范围内自动显示，离开范围自动停止客户端渲染。
 
-## 局部环境氛围与世界空间飘字
+## 局部环境氛围、世界飘字与视觉命令
 
-- **局部环境层**：服务端可按球形或圆柱区域与优先级下发局部雾色、雾距、天空色彩、光照色调与降雪视觉，仅影响进入区域的玩家画面，不改变真实天气或生物群系（可直接在 [Habitat 阶段表现](/plugins/habitat-events#用仪式右键核心触发事件与阶段表现) 中配置使用）。
-- **世界空间数字**：支持在 3D 世界中弹出伤害、暴击、治疗等空间飘字，使用独立配额管理，不与特效实例抢占上限。
+除了在 [Habitat 阶段表现](/plugins/habitat-events#用仪式右键核心触发事件与阶段表现) 或业务插件中调用外，管理员也可以直接通过命令测试或触发世界空间飘字、球形局部环境与镜头后处理（无需指定 `.paxe` 作品，所有颜色均为不带 `#` 的 6 位十六进制 `RRGGBB`）：
+
+```text
+/px number show to Steve at ~ ~2 ~ radius 24 for 30 36.5 FFCC44 1.2 1
+/px environment start to Steve at ~ ~ ~ radius 16 for 100 fog=8899AA start=4 end=32
+/px post start to Steve at ~ ~ ~ radius 16 for 60 vignette=0.2 vignette-color=223344
+```
+
+| 视觉命令 | 语法与可调字段 |
+| --- | --- |
+| 世界飘字 | `/px number show <world\|to 玩家> at <x y z> radius <格数> for <tick数> <数值> <颜色> <缩放> <小数位>`（半径 `(0, 256]`、时长 `1–1200` tick、缩放 `(0, 16]`、小数位 `0–6`，使用独立配额） |
+| 球形局部环境 | `/px environment start <world\|to 玩家> at <x y z> radius <格数> for <tick数> <字段=值 ...>`（半径 `(0, 4096]` 且受 `environments.max-radius` 限制、时长 `1–72000` tick；字段：`fog`、`start`、`end`、`sky`、`light`、`snow` 0–1，至少填一项，雾起点非负且终点大于起点） |
+| 镜头后处理 | `/px post start <world\|to 玩家> at <x y z> radius <格数> for <tick数> <字段=值 ...>`（半径 `(0, 4096]`、时长 `1–72000` tick；字段：`flash`、`vignette`、`chromatic`、`blur`、`bloom` 强度 `0–1` 且至少一项大于 `0`，可选 `flash-color` 与 `vignette-color`） |
+| 实例更新、改观众与清理 | `/px <environment\|post> update <UUID> <字段=值 ...>`（整体替换视觉字段，未写字段恢复默认）、`audience <UUID> <world\|none\|to 玩家>`（仅修改本人实例观众）、`stop <UUID>`、`clear`（清空该类型下所有执行者创建的命令实例） |
+
+`start` 返回完整 UUID 供后续控制；以上命令仅管理自身创建的同类实例，不影响业务插件托管的环境层，且局部环境与后处理只改变进入区域玩家的客户端画面，不影响真实天气或生物群系。
 
 ## 同屏上限与配额（`config.yml`）
 
-`plugins/Parallax/config.yml` 控制全服与单玩家的可见实例、世界飘字、插件临时作用域与局部环境上限，修改后执行 `/px reload` 生效：
+`plugins/Parallax/config.yml` 可省略，缺失时使用下表的内存默认值；`config.yml` 与 `placements.yml` 各限 256 KiB（UTF-8）。修改后建议先运行 `/px lint` 检查磁盘文件，再执行 `/px reload` 生效（首次启动配置错误会阻止插件启用或就绪，运行期重载失败则保留旧配置继续生效）：
 
 | 配置项 | 默认值 | 可选范围与说明 |
 | --- | ---: | --- |
-| `placements.server-total` | `4096` | `1–65536`，全服所有世界活跃与常驻实例总数 |
+| `placements.server-total` | `4096` | `1–65536`，全服所有世界活跃与待存实例总数 |
 | `placements.visible-per-viewer` | `2048` | `1–4096`，单名玩家同时可见实例上限 |
 | `numbers.labels-per-viewer-per-tick` | `128` | `1–128`，单名玩家每 tick 最多接收的飘字条数 |
 | `numbers.requests-per-tick` | `4096` | `1–65536`，全服每 tick 世界飘字请求上限 |
 | `numbers.max-radius` | `64` | `(0, 256]`，世界飘字最大可见半径（格） |
 | `scopes.placements-per-plugin` | `2048` | `1–65536`，单个联动插件的临时特效实例上限 |
 | `scopes.max-radius` | `128` | `(0, 4096]`，插件临时特效最大可见半径（格） |
-| `environments.server-total` / `per-plugin` | `128` / `16` | 全服局部环境层总数 / 单插件配额 |
-| `environments.visible-per-viewer` / `max-radius` | `64` / `128` | 单玩家按优先级同时生效的环境层数 / 半径上限 |
+| `environments.server-total` / `per-plugin` | `128` / `16` | `1–1024`，全服局部环境层总数 / 单插件配额 |
+| `environments.visible-per-viewer` / `max-radius` | `64` / `128` | `1–64`（单玩家同时生效层数）/ `(0, 4096]`（球形或圆柱半径及半高上限） |
 
 ## 排查「命令成功但无画面」
 
 1. 执行 `/px lint` 与 `/px effect list`，确认 `.paxe` 已加载且无重载报错。
-2. 执行 `/px instance list`，确认实例处于 `playing` 状态（临时播放到期后会自动释放）。
-3. 执行 `/px status <玩家名>`，核对客户端是否完成连接、作品是否显示挂载就绪。
-4. 在客户端执行 `/parallaxstats` 检查贴图、资源索引和着色器。世界飘字缺失时用 `/parallaxstats numbers` 检查接收配额。
+2. 执行 `/px instance list`，确认实例仍在播放，并核对所在世界、可见半径、实体可见性与观众名单（临时播放到期后会自动释放）。
+3. 执行 `/px status <玩家名>`，核对客户端是否完成连接及作品挂载状态：长时间加载或 `failed` 时，检查玩家是否仍在观看范围、连接是否中断及客户端日志；`missing` 或画面缺贴图时检查资源包中的外部素材（服务器资源包响应与作品挂载会分别显示）。
+4. 在客户端执行 `/parallaxstats` 检查资源状态，世界飘字缺失时用 `/parallaxstats numbers` 检查接收配额；更新资源包后按 **F3 + T** 重载（短时播放若已到期需重新触发）。
