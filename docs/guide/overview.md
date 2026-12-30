@@ -61,6 +61,7 @@ plugins/
 │   └── buffs/*.yml                # 递归目录：自定义 Buff（顶层直接写 Buff ID，拒绝旧根目录 buffs.yml 与 buffs: 包裹）
 ├── Charter/
 │   ├── config.yml                 # 首次启动生成：execution 档案模式/进度开关、persistence、display 与 harvest
+│   ├── exports.yml                # 可选（按需创建）：随档案原子导出给跨服只读条件的个人成就与进度计数
 │   └── achievements/*.yml         # 自定义成就、条件进度与派生的游戏资格
 ├── Lineage/
 │   ├── config.yml                 # 首次启动生成：归属深度、原版默认分类与落盘防抖
@@ -132,7 +133,7 @@ plugins/
 │   └── styles/manifest.json       # 从 Studio 导出的 2D 皮肤清单
 └── Parallax/
     ├── config.yml                 # 首次启动生成：传输预算、公开预热名单（默认空）与同屏上限配额
-    ├── placements.yml             # 可选（按需创建）：场景常驻 3D 特效摆放
+    ├── placements.yml             # 可选（按需创建）：场景常驻 3D 特效摆放、命名观众条件与互斥分支
     └── effects/*.paxe             # 从 Studio 导出的 3D 特效文件（按需下发，可配置公开预热）
 ```
 

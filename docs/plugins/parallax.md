@@ -37,11 +37,11 @@ transfer:
 
 | 配置项 | 默认值 | 范围与说明 |
 | --- | ---: | --- |
-| `transfer.prewarm` | `[]` | 最多 64 个不重复的已加载作品名（省略 `.paxe`），按名单顺序通告；对所有已握手玩家开放下载，勿加入私有作品，高频小作品排在前面；名单外作品仅在收到可见播放时按需授权 |
+| `transfer.prewarm` | `[]` | 最多 64 个不重复的已加载作品名（省略 `.paxe`），按名单顺序通告；对所有已握手玩家开放下载，**严禁填入被 `placements.yml` 条件摆放或互斥分支引用的作品版本**（勿加入私有作品，高频小作品排在前面）；名单外作品仅在收到可见播放时按需授权 |
 | `transfer.join-delay-ticks` | `40` | `1–1200`，建立连接后延迟开始发送预热分片的 tick 数；正在播放的作品优先下发，不受此延迟限制 |
 | `transfer.global-slices-per-tick` | `8` | `1–64`，全服每 tick 最多发送的成品分片数（每片最多 24 KiB 成品数据） |
 
-离开可见范围或撤销预热后，失去全部授权的连接无法继续下载（已交付内容无法撤回）。删除或改名作品时，请同步更新 `transfer.prewarm` 再重载。
+离开可见范围、条件不再满足或撤销预热后，失去全部授权的连接会被逐连接立即取消待发分片并拒绝后续拉取（已交付内容无法撤回）。删除、改名作品或将其改作条件摆放时，请同步更新 `transfer.prewarm` 再先 `/px lint` 后 `/px reload`。
 
 ## 多种播放与跟随方式
 
@@ -95,8 +95,41 @@ placements:
 ```
 
 - 名称长 1–48 位，以小写字母或数字开头，可含小写字母、数字、下划线和连字符；与运行时保存的摆放不能重名。半径默认 `64` 格，种子默认 `0`。
-- 相同配置重载时保持原实例与播放进度；修改配置自动替换，删除条目自动移除。文件声明的摆放不可被游戏内命令误覆盖或删除；清空全部文件摆放可写 `placements: {}` 或移走文件后重载。
+- 同类型摆放（普通↔普通，或同名且同 `id` 的条件摆放）重载时保持原实例 UUID 与播放进度；在普通摆放与条件摆放之间切换时，会先撤销旧实例再创建新实例。文件声明的摆放不可被游戏内命令误覆盖或删除；清空全部文件摆放可写 `placements: {}` 或移走文件后重载。
 - 玩家进入 `radius` 范围内自动显示，离开范围自动停止客户端渲染。
+
+### 按玩家条件显示与互斥分支 {#条件摆放}
+
+需要让不同玩家在同一地标看到不同阶段的常驻特效（例如按 [Charter 跨服共享进度](/plugins/charter#exports) 区分传送门未开启与已开启态）时，可在 `plugins/Parallax/placements.yml` 的条目中配置 `audience` 或 `variants`，引用在 `plugins/Tenon/conditions/*.yml` 定义的命名条件（修改 Tenon 命名条件文件后须重启 Tenon 所在服务器）：
+
+::: code-group
+```yaml [plugins/Tenon/conditions/gate.yml]
+gate_visible: "world.dimension.overworld"
+gate_open: "self.shared.flag.charter.returned"
+gate_closed: "!self.shared.flag.charter.returned"
+```
+
+```yaml [plugins/Parallax/placements.yml]
+placements:
+  common_sky: { effect: Sky, world: world, at: [20.5, 72, -10.5] }
+  spawn_gate:
+    world: world
+    at: [20.5, 72, -10.5]
+    audience: conditions.gate_visible
+    variants:
+      - { id: open, when: conditions.gate_open, effect: GateOpen }
+      - { id: closed, when: conditions.gate_closed, effect: GateClosed }
+```
+:::
+
+- **字段与校验规则**：
+  - 每条摆放必须且只能声明 `effect` 或 `variants` 之一（不可同时写，也不可都省略）。单个条件特效可直接写 `effect` + `audience: conditions.<名称>`；互斥分支写 `variants` 列表（非空），每项仅允许且必填 `id`（同组内唯一，1–48 位 `[a-z0-9][a-z0-9_-]*`）、`when` 与 `effect`。
+  - `audience` 与 `when` 均须写成完整命名条件引用 `conditions.<名称>`（支持点分段，最长 128 字符）。调整 `variants` 顺序不会改变各分支的稳定实例 UUID；每个分支独立占用 1 个 `placements.server-total` 配额。
+  - **作品版本严格隔离**：被任意条件摆放或 `variants` 引用的 `.paxe` 成品版本（按精确发布版本而非文件名别名识别），不得同时出现在 `transfer.prewarm`、普通公开摆放、活跃临时播放、持久摆放或插件作用域中，否则 `/px lint`、`reload` 或播放请求会直接拒绝。
+- **求值顺序与逐连接撤权**：
+  - 若配置了 `audience`，须先求值为 `PASS` 才继续；随后严格按 `variants` 列表顺序判定，**首个 `PASS` 命中**（每组同一玩家至多显示 1 个分支）；全部 `FAIL` 则不显示；任意分支返回 `UNKNOWN`（如首次读库未就绪、读库失败、条件提供方暂缺或字段未发布）时**立即中止并返回不显示，绝不回退到后续分支**（例如上例中字段未知时 `open` 与 `closed` 均不显示，仅公共层 `common_sky` 可见）。命中条件仅授予观众资格，实际显示仍受所在世界与 `radius` 约束。
+  - 条件按事件驱动在主线程重算（连接握手确认、切世界、Tenon 事实/绑定变更通知、`/px reload` 与 `/px audience refresh <玩家>`），不逐 tick 轮询持续变化的量。条件翻转或重载失去授权时，服务端会先立即向该连接发送旧层停播指令并取消/拒绝对应未完成分片，再下发新层。
+  - 管理员可用 `/px audience list`、`inspect`、`explain`、`refresh` 与 `stats` 诊断或主动刷新（与针对临时实例的 `/px instance audience` 区分）；条件摆放的挂载记录按私有处理，`/px status <他人>` 不会泄露他人的条件挂载状态。
 
 ## 局部环境氛围、世界飘字与视觉命令
 
@@ -123,7 +156,7 @@ placements:
 
 | 配置项 | 默认值 | 可选范围与说明 |
 | --- | ---: | --- |
-| `placements.server-total` | `4096` | `1–65536`，全服所有世界活跃与待存实例总数 |
+| `placements.server-total` | `4096` | `1–65536`，全服所有世界活跃与待存实例总数（`placements.yml` 中每个 `variants` 分支各占 1 额） |
 | `placements.visible-per-viewer` | `2048` | `1–4096`，单名玩家同时可见实例上限 |
 | `numbers.labels-per-viewer-per-tick` | `128` | `1–128`，单名玩家每 tick 最多接收的飘字条数 |
 | `numbers.requests-per-tick` | `4096` | `1–65536`，全服每 tick 世界飘字请求上限 |
@@ -139,3 +172,4 @@ placements:
 2. 执行 `/px instance list`，确认实例仍在播放，并核对所在世界、可见半径、实体可见性与观众名单（临时播放到期后会自动释放）。
 3. 执行 `/px status <玩家名>`，核对客户端是否完成连接及作品挂载状态：长时间加载或 `failed` 时，检查玩家是否仍在观看范围、连接是否中断及客户端日志；`missing` 或画面缺贴图时检查资源包中的外部素材（服务器资源包响应与作品挂载会分别显示）。
 4. 在客户端执行 `/parallaxstats` 检查资源状态，世界飘字缺失时用 `/parallaxstats numbers` 检查接收配额；更新资源包后按 **F3 + T** 重载（短时播放若已到期需重新触发）。
+5. 排查条件摆放或互斥分支不显示时，依次执行 `/px audience list`、`/px audience inspect <摆放名> <玩家>`（确认是否 `selected=none`）与 `/px audience explain <摆放名> <玩家>`（只读查看各条件 `PASS`/`FAIL`/`UNKNOWN` 原因与最终判定，不改动选中态），需要时用 `/px audience refresh <玩家>` 主动重算；若提示无观众会话，请确认已配置条件摆放并核对 `/px status <玩家>`、所在世界与 `radius`。

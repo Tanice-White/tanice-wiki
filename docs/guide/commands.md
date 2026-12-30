@@ -212,7 +212,7 @@ next:
 | --- | --- | --- |
 | `/charter help`<br>`/charter features`<br>`/charter menu [成就ID]` | 查看帮助、核对 `execution` 档案模式与开关，或打开成就菜单/查看本人可见成就详情 | `charter.help`（默认 `true`）<br>`charter.features.view`<br>`charter.menu`（默认 `true`） |
 | `/charter status [player]` | 查看全局概况或指定玩家的成就摘要 | `charter.status.global`<br>`charter.status.self`（`true`） / `.others` |
-| `/charter lint`<br>`/charter reload` | 检查前置环与配置语法，或异步重载成就配置 | `charter.lint.global`<br>`charter.reload.global` |
+| `/charter lint`<br>`/charter reload` | 检查前置环、`exports.yml` 与配置语法，或异步重载成就与共享字段配置 | `charter.lint.global`<br>`charter.reload.global` |
 | `/charter definition list [cat]`<br>`/charter first get <id> [period]` | 列出全服成就定义（含隐藏项）或查询全服首次记录 | `charter.definition.read.global`<br>`charter.first.read.global` |
 | `/charter explain <p> <node> [world]` | 查询某项游戏资格的最终判定结果与来源 | `charter.capability.explain.self`（`true`） / `.others` |
 | `/charter user grant <p> <node> [ttl] [w]`<br>`/charter user deny <p> <node> [ttl] [w]`<br>`/charter user revoke <p> <node> [w]` | 授予、拒绝或撤销玩家直接资格（支持 `30s`/`5m`/`1h`/`7d` 与世界范围） | `charter.capability.grant.self` / `.others` / `.batch`<br>`charter.capability.deny.self` / `.others` / `.batch`<br>`charter.capability.revoke.self` / `.others` / `.batch` |
@@ -278,12 +278,13 @@ next:
 
 ## Parallax（别名 `/px`） {#parallax}
 
-权限均默认授予 OP：`parallax.admin` → `parallax.inspect` + `parallax.manage`；也可单独授予 `parallax.command.*` 叶节点。观众范围后缀分 `world`、`self`、`others`、`batch`（`audience` 另含 `none`）；实例归属后缀分 `self` / `others`。`/px` 或 `/px help` 自动列出当前账号可用指令。
+权限均默认授予 OP：`parallax.admin` → `parallax.inspect` + `parallax.manage`；也可单独授予 `parallax.command.*` 叶节点。观众范围后缀分 `world`、`self`、`others`、`batch`（`audience` 另含 `none`）；实例归属后缀分 `self` / `others`。`audience.*`（条件摆放诊断）无 `.self`/`.others` 后缀，其中 `list`/`inspect`/`explain`/`stats` 归属 `parallax.inspect`，仅 `refresh` 归属 `parallax.manage`，`<玩家>` 仅接受单名对执行者可见的在线玩家。`/px` 或 `/px help` 自动列出当前账号可用指令。
 
 | 指令 | 作用 | 权限节点（均带前缀 `parallax.command.`） |
 | --- | --- | --- |
 | `/parallax status [player]` | 查看全局运行概况或指定玩家的握手与挂载状态 | `status.global` / `.self` / `.others` |
-| `/parallax lint`<br>`/parallax reload` | 校验配置、作品与摆放，或重载目录与静态摆放 | `lint`<br>`reload` |
+| `/parallax audience list`<br>`/parallax audience inspect <摆放> <玩家>`<br>`/parallax audience explain <摆放> <玩家>`<br>`/parallax audience refresh <玩家>`<br>`/parallax audience stats` | 列出条件摆放组、查看或只读解释某玩家的条件分支命中结果、主动重算玩家条件，或查看全局观众路由计数 | `audience.list`<br>`audience.inspect`<br>`audience.explain`<br>`audience.refresh`（属 `manage`）<br>`audience.stats` |
+| `/parallax lint`<br>`/parallax reload` | 校验配置、条件摆放、Tenon 条件引用、作品版本隔离与预算，或重载目录与静态摆放 | `lint`<br>`reload` |
 | `/parallax effect list [页]`<br>`/parallax effect info <作品>` | 列出已加载作品，或查看默认时长、公开字段与段落 | `effect.list`<br>`effect.info` |
 | `/parallax play <作品> [选项]`<br>`/parallax play <作品> [选项] save <名称>` | 临时播放特效，或创建重启后恢复的命名持久摆放 | `play.world` / `.self` / `.others` / `.batch`<br>`save.world` / `.self` |
 | `/parallax stop <目标> [drain]` | 立即停止（或 `drain` 播完尾段）单个、`@mine` 或 `@all` | `stop.self` / `.others` / `.batch` / `.global`<br>`drain.self` / `.others` / `.batch` / `.global` |

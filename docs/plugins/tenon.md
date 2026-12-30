@@ -94,7 +94,7 @@ sync:
 ::: warning 严格校验、备份与切服边界
 - `data.yml` 顶层只接受 `server-id`、`storage` 与 `sync`，任意拼写错误或未知字段都会导致数据服务启动失败，绝不会退回默认存储或新建空库。
 - 若目录中已存在 `state/` 或 `state.db` 但缺少 `data.yml`，Tenon 会主动禁用存储；请先恢复原配置并核对后端、库名、表前缀、文件名与 `server-id` 再启动。
-- 仅修改 `storage.type` **不会自动搬运旧数据**。已有存档的服务器切换存储前，务必停服完整备份；数据库备份时请同时保留状态表、租约表与删除版本表。
+- 仅修改 `storage.type` **不会自动搬运旧数据**。已有存档的服务器切换存储前，务必停服完整备份；数据库备份时请同时保留状态表、租约表、删除版本表与共享事实表（`<table-prefix>facts`，默认 `tenon_facts`）。
 - 若启动日志提示缺少 SQLite 或 MySQL JDBC 驱动，请将对应驱动 JAR 放入 `plugins/Tenon/drivers/` 后重启。
 :::
 
@@ -147,6 +147,26 @@ available: "conditions.night && !world.thundering"
 - **Lineage**：`relation.self`、`relation.ally`、`relation.neutral`、`relation.enemy`（按 `self → target` 方向读取全局静态关系）
 - **Crucible**：`self.item.<slot>.active`、`self.item.<slot>.is.<id>`、`self.item.external.is.<id>`（同时支持 `target.*`）
 - **Mastery**：`self.mastery.level.<skill>`、`self.mastery.active.<node>`（同时支持 `target.*`）
+
+### 跨服读取玩家的公开状态 {#共享事实}
+
+业务插件（例如配置了 [Charter 进度导出](/plugins/charter#exports) 的主服）可在提交玩家存档时，将公开的布尔或数值字段与原存档在同一个数据库事务中原子保存至共享事实表（`<table-prefix>facts`，本地文件模式下自动存入带独立校验的记录前缀），其他子服（如主城服、登录服）只需安装 Tenon 与消费条件的插件（例如 [Parallax 条件摆放](/plugins/parallax#条件摆放)）即可只读订阅，无需在读取服安装发布插件。多服须共用同一 MySQL 数据库与 `storage.table-prefix`，搭配 `sync.type: redis` 可提前触发刷新（Redis 断连时本服提交仍即时通知本地订阅者，远端服通过定时刷新与重连补同步恢复）。
+
+在 `plugins/Tenon/conditions/*.yml` 中使用以下字段读取（仅支持 `self.shared.*`，不支持 `target.shared.*`）：
+
+| 字段写法 | 类型与说明 |
+| --- | --- |
+| `self.shared.flag.<来源>.<字段名>` | 布尔只读公开状态，可直接判断或配合 `!` 取反 |
+| `self.shared.number.<来源>.<字段名>` | 有限数值只读公开状态，可用于大小比较与公式运算 |
+
+```yaml
+# plugins/Tenon/conditions/gate.yml
+eligible: "self.shared.flag.charter.returned && self.shared.number.charter.visit_count >= 2"
+```
+
+- **命名与上限**：`<来源>` 为发布插件的数据命名空间（小写字母开头，1–64 字符 `[a-z][a-z0-9_]{0,63}`）；`<字段名>` 支持点分段（`[a-z][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)*`，最长 96 字符）；完整字段名最长 128 字符；每名玩家单次最多发布 128 个字段。
+- **按玩家订阅与刷新周期**：仅对已建立条件订阅的在线玩家读取存储，同 `(玩家, 来源)` 的多个字段合并为一次只读查询；每 **15 秒**定时刷新一次，缓存最长有效 **30 秒**（均自发起读取起算；单次读取超时 3 秒、失败后 1 秒重试）。
+- **不可用与安全边界**：未订阅、存储非 `READY`、玩家离线、首次读取未完成、被变更通知置失效、缓存超过 30 秒、字段未发布/已撤回/记录已删或类型不匹配时，均按不可用处理（`!` 取反也不会放行）；显式发布的 `false` 与 `0` 属于有效值。因通知丢失可能存在短暂陈旧，涉及扣费、发奖等权威写入仍须由发布插件自行复核。排查使用 `/tenon conditions info <id>`、`/tenon data` 与 `/tenon sync`。
 
 ::: warning 缺失数据默认不通过
 条件求值区分通过、不通过与不可用三种结果，只有明确通过时才放行。实体离线、区块未加载、缺少目标、依赖过期或撤销、或对应插件未安装时，缺失字段会被视为不可用，**即使加了 `!` 取反也不会放行**。

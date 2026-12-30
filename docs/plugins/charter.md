@@ -14,7 +14,7 @@ Charter 专门负责**自定义成就、条件进度、原版进度展示、解�
 
 ## 安装、档案版本与备份
 
-首次启动会自动创建 `plugins/Charter/`、空的 `plugins/Charter/achievements/` 目录，以及带中文注释的 `plugins/Charter/config.yml`（**不会**自动生成示例成就，空目录启动显示 0 项成就属正常状态）。手写 `config.yml` 保持原样；保留首行 `# Tenon runtime` 标记的简单配置升级时仅补缺项；`/charter reload` 保持只读，不会写入文件。
+首次启动会自动创建 `plugins/Charter/`、空的 `plugins/Charter/achievements/` 目录，以及带中文注释的 `plugins/Charter/config.yml`（**不会**自动生成 `exports.yml` 或示例成就，空目录启动显示 0 项成就、0 个共享字段属正常状态）。手写 `config.yml` 保持原样；保留首行 `# Tenon runtime` 标记的简单配置升级时仅补缺项；`/charter reload` 保持只读，不会写入文件。
 
 ::: warning 档案 v3 要求与成套备份
 - 玩家档案**仅接受 v3 版本**，会拒绝 v1、v2 旧档（含旧档的玩家将无法进服）。升级或切换前请保留原存储，并使用独立的空存储或已核实的 v3 存储。
@@ -42,7 +42,7 @@ execution:
 
 | 配置项 | 默认值与继承规则 | 关闭或切换模式后的实际行为 |
 | --- | --- | --- |
-| `execution.profiles` | `authoritative` | `authoritative`：获取跨服租约并正常读写、广播目录与恢复全服首次。<br>`read-only`：无租约只读最新已提交修订，不写回进度/授权/提示/首次记录；收到跨服通知后立即失效旧快照并异步刷新，无通知时每 `transfer-lock-ttl-ms / 3`（默认 10 秒）轮询刷新，读取失败或快照达到 `transfer-lock-ttl-ms` 时按失败关闭拒绝陈旧资格。<br>`disabled`：不加载玩家档案与原版触发器，跳过离线与回执查询，仅保留成就定义与全服首次查询。 |
+| `execution.profiles` | `authoritative` | `authoritative`：获取跨服租约并正常读写、广播目录、恢复全服首次，并按 `exports.yml` 随档案原子提交只读共享事实。<br>`read-only`：无租约只读最新已提交修订，不写回进度/授权/提示/首次记录，也不发布共享事实；收到跨服通知后立即失效旧快照并异步刷新，无通知时每 `transfer-lock-ttl-ms / 3`（默认 10 秒）轮询刷新，读取失败或快照达到 `transfer-lock-ttl-ms` 时按失败关闭拒绝陈旧资格。<br>`disabled`：不加载玩家档案与原版触发器，不发布共享事实，跳过离线与回执查询，仅保留成就定义与全服首次查询。 |
 | `execution.vanilla` | 跟随 `profiles == authoritative` | 设为 `false` 时停止原版事件采样与水下步行轮询；`read-only` 模式仅允许显式开启该项，`disabled` 模式禁止开启。 |
 | `execution.progress` | 跟随 `profiles == authoritative` | 设为 `false` 时停止自动推进成就与进度图收敛；`profiles != authoritative` 时禁止设为 `true`。 |
 | `execution.custom` | 跟随 `progress` | 设为 `false` 时拒绝非 `vanilla:` 触发与可靠回执入账（已有回执在非 `disabled` 下仍可查）；`progress: false` 时禁止设为 `true`。 |
@@ -204,9 +204,32 @@ Charter 启用后可在 [Tenon 共享条件](/plugins/tenon#共享命名条件�
 | `self.capability.<node>` | 查询 Charter 当前世界的资格 |
 | `self.achievement.<id>` | 查询指定成就是否已完成 |
 
-条件查询不会主动加载离线档案或触发成就。若玩家不在线、资格无明确决定、成就未定义或指向原版进度引用，对应字段视为不可用，取反同样不会放行。
+条件查询不会主动加载离线档案或触发成就。若玩家不在线、资格无明确决定、成就未定义或指向原版进度引用，对应字段视为不可用，取反同样不会放行。上述 `self.achievement.<id>` 仅读取本服已加载的档案；需要跨服只读查询玩家已保存的成就与计数时，请在权威服配置下文的 `exports.yml`，并在读取服使用 `self.shared.flag.charter.<字段名>` 与 `self.shared.number.charter.<字段名>`。
 
 装了 [Visor](/plugins/visor) 时，可以把成就进度直接绑定到 HUD：`charter:completed_count`、`charter:total_count`、`charter:completion_range`、`charter:points`（仅统计当前玩家可见项）。完整管理命令与细粒度权限见 [指令与权限大全](/guide/commands#charter)。
+
+## 向其他服共享已保存的进度（`exports.yml`） {#exports}
+
+按需手动创建可选文件 `plugins/Charter/exports.yml`（首次启动不自动生成；空文件会报错，若不导出任何字段请删除该文件或写 `{}`），即可在 `execution.profiles: authoritative` 权威服随 v3 档案原子提交指定的只读公开状态，供同库其他子服经 [Tenon 跨服共享事实](/plugins/tenon#共享事实) 读取（`read-only` 与 `disabled` 不发布共享字段；多台权威服写入同一库时须保持 `exports.yml`、成就定义与 Tenon 存储/同步配置一致）：
+
+```yaml
+flag:
+  returned: "visit:return"
+number:
+  visit_count:
+    achievement: "visit:return"
+    criterion: visits
+```
+
+- **允许字段与输出映射**：顶层仅接受 `flag` 与 `number`（其余顶层键报错）。
+  - `flag.<字段名>: "<成就ID>"`：导出该成就是否已完成（布尔），读取服写作 `self.shared.flag.charter.<字段名>`。
+  - `number.<字段名>: { achievement: "<成就ID>", criterion: "<条件ID>" }`：导出该条件的当前计数（数值，未记录时为 `0`），读取服写作 `self.shared.number.charter.<字段名>`。
+- **校验与上限**：字段名须满足 `[a-z][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)*`（最长 96 字符），在 `flag` 与 `number` 之间全局唯一，合计最多 **128** 个；目标必须为已定义的 Charter 成就（禁止引用原版 `advancement`，`number` 须引用该成就已声明的 `criterion`，聚合成就仅可用于 `flag`）。资格授权、有效期、回执、个人/全服首次记录与原始触发事实均不会导出。
+- **热重载与同步时机**：`exports.yml` 支持 `/charter lint`（会一并校验并输出 `共享字段` 数量）与 `/charter reload` 热重载，无需重启。
+  - 正常游玩、管理修正或重载变更导出配置时，共享字段随常规防抖异步存盘（或离线可靠回执入账）与玩家档案原子提交，并在提交成功后发布变更通知；存盘前读取服仍见上一已提交修订。
+  - 权威服加载或远端重读档案时，若发现存档内的导出指纹与当前 `exports.yml` 不一致，会自动标记待写回以补全或撤回导出字段。
+  - 重置成就（含连带撤销依赖它的 `aggregate: all` 聚合成就）后，下一次存盘会将对应 `flag` 更新为 `false`、`number` 更新为 `0`，保留的个人首次完成证明不会重新点亮 `flag`。
+  - 删除或清空 `exports.yml` 并重载后，在线玩家会在下次存盘时撤回全部共享字段；离线玩家保留上次已提交快照，直到下次权威服登录存盘或离线回执提交。停用某个旧字段前，请先在读取服停用对应条件，切勿将旧字段名改作其他含义。
 
 ## 采集来源与结果 {#harvest}
 
