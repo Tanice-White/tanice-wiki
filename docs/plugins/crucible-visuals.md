@@ -62,7 +62,7 @@ components:
 - **平行列表**：模型名字不连续时，把各帧的 `models`、`cmd_floats` 或 `cmd_strings` 直接列出来。
 - **逐帧显式**：每一帧想单独控制 `item_model`、`custom_model_data`、`glint`、`dyed_color`、`tooltip_style`、`swing_animation` 或 `name` 时，用 `steps` 逐帧写。
 - `loop`：到了最后一帧再推进时，是否回到第 `0` 帧（默认 `true`）；做充能槽时常设为 `false`，满了就停在最后一帧。
-- `interval_ticks`：自动轮播间隔（`0..1200` tick）。写 `0` 表示**不会自己动**，只等你通过规则或命令手动切帧；写大于 `0` 则每隔对应 tick 自动跳下一帧。
+- `interval_ticks`：自动轮播间隔（`0..1200` tick）。写 `0` 表示**不会自己动**，只等你通过规则或命令手动切帧；写大于 `0` 则每隔对应 tick 自动跳下一帧（需在 `config.yml` 中保持 `features.timed-frames` 开启，否则停止自动轮播）。
 
 ## 多形态武器（`states:`）
 
@@ -127,7 +127,7 @@ rules:
 | `crucible:set_frame` | `frame`（目标帧号） | 直接跳到指定那一帧 |
 | `crucible:step_frame` | `delta`（步长，正数前进负数后退） | 向前或向后推进帧号 |
 
-测试和调试阶段，管理员也可以直接用 `/crc item state <state> [player] [slot]` 与 `/crc item frame <frame|next|prev> [player] [slot]` 切换原版槽或扩展槽内物品的形态和帧号（切态仍受目标玩家对该物品的 `permission` 资格限制）。
+测试和调试阶段，管理员也可以直接用 `/crc item state <state> [player] [slot]` 与 `/crc item frame <frame|next|prev> [player] [slot]` 切换原版槽或扩展槽内物品的形态和帧号（切态仍受目标玩家对该物品的 `permission` 资格限制）。当 `config.yml` 中 `features.visual-edits: false` 时，上述 4 个规则动作与 `item state` / `item frame` 命令均被禁用。
 
 ## 在技能条件与伤害公式里读取当前形态
 

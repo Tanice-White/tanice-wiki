@@ -192,7 +192,7 @@ emit: demo:sample_taken
 
 - `id`、`site`、`period-seconds`（正整数，按 Unix 纪元对齐）必填；`offset-seconds`（默认 `0`，须小于周期）与 `open-seconds`（默认整周期开放）可选。
 - `requirement` 支持 `open`、`ach:<成就ID>` 或 `cap:<资格节点>`；可额外绑定同地点的 `event` 与非空 `states` 列表限制仅在指定阶段开放，领取确认后发布 `emit` 信号。
-- 每处地点实例、每个周期内每位玩家至多成功记录一次；配置重载不会偏移已发布的周期边界。单地点用途的活动与待交接记录上限为 `8192` 条。
+- 每处地点实例、每个周期内每位玩家至多成功记录一次；配置重载不会偏移已发布的周期边界。单地点用途的活动与待交接记录上限为 `8192` 条。关闭 `features.uses` 后拒绝新的周期领取，仍保留按原请求号查询历史回执与待投递确认。
 
 ## 阶段场地构件（`components/*.yml`）
 
@@ -211,16 +211,39 @@ demo:pillar_trigger:
   interact: true
 ```
 
-- `mode` 默认为 `logical`（纯逻辑点位）；设为 `physical` 时须指定 `block`（目前仅支持 `minecraft:glass` 或 `minecraft:tinted_glass`）及 `protection`，仅替换普通空气方块并在场次结束或恢复时自动还原（单轮最多 `8` 次写入，全服恢复记录上限 `512` 条）。
+- `mode` 默认为 `logical`（纯逻辑点位）；设为 `physical` 时须指定 `block`（目前仅支持 `minecraft:glass` 或 `minecraft:tinted_glass`）及 `protection`，仅替换普通空气方块并在场次结束或恢复时自动还原（单轮最多 `8` 次写入，全服恢复记录上限 `512` 条）。关闭 `features.components` 会停用所有新构件；仅关闭 `features.physical-blocks` 时仍允许逻辑构件加载，且两种情况下既有临时方块的恢复记录都会继续结清。
 - `interact: true` 允许玩家在 4 格内交互切换构件状态；另可选配 `contact` 响应接触判定。
 
 ### 把个人进度交给结算方
 
 在事件顶层用 `consumer-progress` 指定由结算方处理个人进度的终局信号。它必须是 `reliable-emits` 的子集。对应的结果会交给可靠消费者，避免同时按在场名单触发成就。参见[按有效贡献结算的完整配置](/plugins/fortune-events#progress)。
 
-## 容量与运行限制（`config.yml`）
+## 分服功能开关与容量配置（`config.yml`）
 
-`plugins/Habitat/config.yml` 为**可选文件**（缺失时自动使用内存默认值），用于控制全服运行上限，与内容配置里的 `limit.per-site` 相互独立（调大前建议先用 `/habitat stats` 观察服内负载）：
+首次启动会自动生成带中文注释的 `plugins/Habitat/config.yml`，用于按子服控制功能模块与全服运行预算（与内容配置里的 `limit.per-site` 相互独立）。
+
+### 按服功能开关（`features`，修改需重启）
+
+11 项布尔开关默认均为 `true`（未知键会校验失败）。**修改 `features` 必须重启服务器**（调整前请先结清活跃事件、核查待处理结果与临时构件；`/habitat validate` 可在重启前预检并在变动时提示 `(features require restart)`，`/habitat reload` 会拒绝 `features` 变更并保持活动配置不变）。启动后执行 `/habitat features [filter]`（权限 `habitat.features`）核对配置值、实际生效值及被排除事件。
+
+上级开关关闭时自动连带关闭全部下级项：
+
+| `features.*` 配置项 | 生效前提 | 关闭后的实际行为 |
+| --- | --- | --- |
+| `index` | 无 | 停用地点空间索引，清空已加载地点并连带关闭全部下级能力 |
+| `presence` | `index` | 不注册玩家移动/传送/进退监听，仅保留静态索引与管理 `/habitat inspect`，连带关闭全部动态下级能力 |
+| `presentation` | `presence` | 停用 Parallax 特效与局部环境、Visor HUD 与 `habitat.scenes` 目录 |
+| `natural` / `managed` | `presence` | 分别禁用自然变体增强或主动种群；**任何引用被禁用种群的事件会整条排除**（连带其独占种群、表现、仪式、构件与事件期用途；`natural: false` 不影响开服已选定的 `spawn-tables/`） |
+| `events` | `presence` | 停用事件执行与外部信号订阅（无程序主机省略存储与工作线程池）；不清除已存检查点，待决可靠结果仍可交给原消费方 |
+| `enrollment` | `events` | 整条排除配置了报名/邀请名单准入的事件 |
+| `behaviors` | `presence` 且 (`managed` 或 `natural`) | 停用 Impulse 行为挂载与恢复（不改动原版生物 AI） |
+| `uses` | `presence` | 拒绝新周期领取，保留历史回执查询与待投递确认 |
+| `components` | `events` | 停用逻辑与物理新构件创建；既有物理构件恢复记录照常结清 |
+| `physical-blocks` | `events` + `components` + 独占保护 | 跳过 `mode: physical` 构件加载与保护依赖（保留逻辑构件与既有物理方块恢复） |
+
+### 容量与运行限制（支持 `/habitat reload`）
+
+以下运行预算与内容目录均支持先 `/habitat validate` 再 `/habitat reload` 热重载（调大前建议先用 `/habitat stats` 观察服内负载）：
 
 ```yaml
 workers: 2
@@ -229,24 +252,24 @@ max-spawns-per-tick: 4
 max-natural-claims-per-tick: 16
 max-natural-on-add-per-tick: 0
 natural-queue-capacity: 1024
-max-natural-age: 1s
+max-natural-age: 20t
 budget-micros: 1000
 view-budget-micros: 200
 max-request-age-ticks: 100
 max-active-sites: 1024
 max-participants: 1024
-checkpoint: 10s
+checkpoint: 200t
 ```
 
-| 参数 | 作用 |
+| 参数 | 作用与范围 |
 | --- | --- |
-| `workers` / `queue-capacity` | 后台工作线程数与队列容量 |
-| `max-spawns-per-tick` | 每 tick 最多提交的主动生成数量 |
-| `max-natural-claims-per-tick` / `natural-queue-capacity` / `max-natural-age` | 自然刷怪变体增强的每 tick 速率、队列上限与最长等待时间 |
+| `workers` / `queue-capacity` | 后台工作线程数（`1..64`）与队列容量（`1..1000000`） |
+| `max-spawns-per-tick` | 每 tick 最多提交的主动生成数量（`1..65536`） |
+| `max-natural-claims-per-tick` / `natural-queue-capacity` / `max-natural-age` | 自然刷怪变体增强的每 tick 速率（`1..65536`）、队列上限与最长等待时间（`>= 1t`，默认 `20t` 即 1 秒） |
 | `max-natural-on-add-per-tick` | 默认 `0`（排队处理）；调大至不超过 `max-natural-claims-per-tick` 时，允许符合条件的简单无名额自然变体在生物入世时提前生效（占用当刻自然额度，建议从小额起步） |
-| `budget-micros` / `view-budget-micros` | 主线程调度软上限（微秒）与阶段表现更新软上限（默认 `200` 微秒） |
-| `max-request-age-ticks` | 待处理外部或玩家请求的最大存活刻数（默认 `100` 刻） |
-| `max-active-sites` / `max-participants` | 同时驻留的活跃地点上限与单轮参与者上限 |
-| `checkpoint` | 活跃进度保存间隔 |
+| `budget-micros` / `view-budget-micros` | 主线程调度软上限（`1..50000` 微秒）与阶段表现更新软上限（默认 `200` 微秒） |
+| `max-request-age-ticks` | 待处理外部或玩家请求的最大存活刻数（`1..6000`，默认 `100` 刻） |
+| `max-active-sites` / `max-participants` | 同时驻留的活跃地点上限与单轮参与者上限（`1..1000000`） |
+| `checkpoint` | 活跃进度保存间隔（`>= 1t`，默认 `200t` 即 10 秒） |
 
-修改内容配置后，先执行 `/habitat validate` 检查无误，再执行 `/habitat reload` 生效；若有进行中的活跃条目阻止了配置切换，可用 `/habitat pending` 查看原因，完整指令见 [指令与权限大全](/guide/commands#habitat)。
+修改内容配置或预算后，先执行 `/habitat validate` 检查无误，再执行 `/habitat reload` 生效；若有进行中的活跃条目阻止了配置切换，可用 `/habitat pending` 查看原因，完整指令见 [指令与权限大全](/guide/commands#habitat)。

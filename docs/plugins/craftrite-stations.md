@@ -208,16 +208,34 @@ master_blade:
 - **精确物品校验**：`crucible:<ID>` 支持 `state`、`params`、`tags` 真实属性核验；其他物品还支持通过 `pdc:` 匹配自定义数据键，普通改名物品无法冒充。
 - **权限与经济**：`permission` 同时支持普通权限、`ach:`（Charter 成就）与 `cap:`（Charter 资格）；`costs.money` 对接 VaultUnlocked / Vault，`costs.resources` 自动扣除 MythAttr 资源。
 
-## 可选宿主预算与溢出配置（`config.yml`）
+## 运行配置与分服开关（`config.yml`） {#运行配置与分服开关}
 
-`plugins/CraftRite/config.yml` 为**可选文件**，首次启动不会自动生成。需要调整调度预算或启用 Parcel 溢出转存时手动创建，修改后执行 `/crt reload` 生效（设置 `parcel-overflow: true` 时同文件内需保留 `budgets: {}`）：
+首次启动会自动生成 `plugins/CraftRite/config.yml`（文件上限 64 KiB，顶层仅接受 `features`、`parcel-overflow`、`budgets`，省略任一顶层节均回退默认值，开启 `parcel-overflow: true` 无需再补写 `budgets: {}`）。
 
-| `budgets.*` 配置项 | 说明 |
+### 分服功能开关（`features`，修改需重启）
+
+7 项布尔开关默认均为 `true`（未知键或非布尔值会校验失败），修改后用 `/crt lint` 预检并**重启服务器**生效（`/crt reload` 会拒绝 `features` 变更），启动后用 `/crt features`（权限 `craftrite.features`）核对：
+
+| `features.*` 配置项 | 关闭后的实际行为 |
 | --- | --- |
-| `runtime-nanos-per-tick` / `open-nanos-per-tick` / `nanos-per-tick` | 工坊每 tick 运行软预算（默认 6 ms）、开窗预算（默认 12 ms）与通用扫描预算（默认 1 ms） |
-| `orders-per-tick` / `batches-per-tick` | 每 tick 推进的事务订单数与批量完成批数上限 |
-| `active-orders` / `pending-writes` / `delivery-stacks` | 全服活跃订单数、待落盘写请求数与单次交付物品堆数上限 |
-| `scans-per-tick` / `capture-positions-per-tick` / `validation-per-tick` | 结构检测、蓝图采集坐标扫描与后台校验的每 tick 配额 |
+| `recipe-query` | 隐藏并禁用 `/crt recipe list`、`/crt recipe info`、配方 ID 补全及公开配方目录 API |
+| `work-preview` | 隐藏并禁用 `/crt recipe materials <id>`（权限 `craftrite.recipe.materials`，不开窗查询有序排布、材料与触媒）、`/crt work preview` 与 `/crt work diagnose`；若 `new-orders` 开启，工坊仍保留匹配、原件核对与必要确认编号步骤 |
+| `personal-stations` | 隐藏并禁用 `/crt station open` 与个人工坊打开入口；登录/切世界跳过跨服个人工坊目录查找，但来源服仍继续恢复本服已受理的本地个人工坊订单 |
+| `physical-stations` | 阻止世界内交互打开方块/实体工坊（同结构的独立仪式由 `rituals` 单独控制） |
+| `rituals` | 阻止世界交互、`/crt rite trigger` 与 API 触发仪式（`/crt rite inspect` 仍可用） |
+| `vanilla-recipes` | 跳过本插件原版配方的校验、注册与事件监听（独立于 `new-orders`，不影响游戏原版与其他插件配方） |
+| `new-orders` | 暂停所有新仪式与新工坊订单（含 `AUTO` 自动开工）；若仍开启工坊入口，打开工坊时玩家依然可以存取真实物品并在 `work-preview: true` 下试摆预览（纯配方图鉴服请同时关闭 `personal-stations` 与 `physical-stations`）。**已有已受理订单、退料、恢复、`/crt claim`、`/crt work cancel` 与 `/crt order` 始终照常推进**（请保留相关配方、模板与服务依赖，待后续重新开放工坊入口领取成品槽物品） |
+
+### 宿主预算与 Parcel 溢出（支持 `/crt reload`）
+
+`parcel-overflow`（默认 `false`）与 `budgets.*`（正整数；时间预算为软上限，单位纳秒）修改后先 `/crt lint` 再 `/crt reload` 生效：
+
+| `budgets.*` 配置项 | 默认值 | 说明 |
+| --- | ---: | --- |
+| `runtime-nanos-per-tick` / `open-nanos-per-tick` / `nanos-per-tick` | `6000000` / `12000000` / `1000000` | 工坊运行/刷新（6 ms）、开窗（12 ms）与通用扫描（1 ms）每 tick 软预算 |
+| `orders-per-tick` / `batches-per-tick` | `64` / `32` | 每 tick 推进的事务订单数与批量结算批数上限 |
+| `active-orders` / `pending-writes` / `delivery-stacks` | `4096` / `512` / `4096` | 全服活跃订单数、待落盘写入数与待交付物品堆数上限 |
+| `scans-per-tick` / `capture-positions-per-tick` / `validation-per-tick` | `32` / `256` / `128` | 结构探测、蓝图采集坐标扫描与后台校验的每 tick 配额 |
 
 ## 群组多服工坊说明
 

@@ -32,6 +32,12 @@ next:
 
 ## 两种开服激活模式（`activation.properties`）
 
+Paper 首次启动（数据包发现阶段之前）会自动生成带中文注释的 `plugins/Strata/activation.properties`，默认启用 `mode=auto`，并以注释形式说明 `verified`、`dependencies`（仅 `verified` 模式读取，默认相对插件目录的 `../../world/datapacks`）与 `allow-removal`（默认未授权）。手写 `activation.properties` 保持原样；保留首行 `# Tenon runtime` 标记的简单键值文件升级时仅补缺项，不会改动已有策略或代填真实世界目录；离线 `Strata-cli` 始终只读，不会写入该文件。
+
+::: warning 切勿直接删除生产服的 `activation.properties`
+若删除已有的 `activation.properties`，下次开服会重新生成 `mode=auto` 并退回自动编译模式。需要切换至 `verified` 模式时，请在首次开服前预先写好该文件，或编辑生成的文件并准备匹配的预验收凭据后完整重启服务器。
+:::
+
 | 模式 | 开服行为 | 适用场景 |
 | --- | --- | --- |
 | `auto`（默认） | 直接读取 `plugins/Strata` 并编译选择可用包；目录为空时不激活生成包，`/strata status` 显示 `EMPTY` | 隔离测试服、快速调参迭代 |

@@ -15,11 +15,11 @@ next:
 
 ## Crucible（别名 `/crc`） {#crucible}
 
-仅 `crucible.admin` 默认授予 OP；分组节点 `crucible.inspect`、`crucible.manage` 及全部叶节点默认均为 `false`（经 `crucible.admin` 继承，也可按需单授叶节点）。下表 `[p]` 表示可选玩家，`[s]` 表示可选槽位（支持主副手、护甲槽或 `"namespace:group/index"` 扩展槽；指定槽位须先写玩家）。
+仅 `crucible.admin` 默认授予 OP；分组节点 `crucible.inspect`、`crucible.manage` 及全部叶节点默认均为 `false`（经 `crucible.admin` 继承，也可按需单授叶节点）。受 `config.yml` `features` 关闭的变更或发放类指令会自动从命令树与帮助中隐藏并拒绝执行。下表 `[p]` 表示可选玩家，`[s]` 表示可选槽位（支持主副手、护甲槽或 `"namespace:group/index"` 扩展槽；指定槽位须先写玩家）。
 
 | 指令 | 作用 | 权限节点 |
 | --- | --- | --- |
-| `/crucible help` | 查看当前账号可用的指令帮助 | `crucible.command.help` |
+| `/crucible help`<br>`/crucible features` | 查看当前账号可用的指令帮助，或核对当前生效的运行开关与 Impulse 接入状态 | `crucible.command.help`<br>`crucible.command.features` |
 | `/crucible status [p]` | 查看全局运行状态或指定玩家的装备生效概况 | `crucible.command.status.global`<br>`crucible.command.status.self` / `.others` |
 | `/crucible inspect [p]` | 查看原版与扩展槽位装备、形态帧、套装与同步明细 | `crucible.command.inspect.self` / `.others` |
 | `/crucible lint` | 校验 `items/`、`qualities/`、`affixes/`、`sets/` 与引用 | `crucible.command.lint` |
@@ -41,12 +41,12 @@ next:
 
 ## Impulse（别名 `/imp`） {#impulse}
 
-除 `impulse.input` 默认为 `false`（按需授予玩家）外，其余管理与叶节点均默认授予 OP（`impulse.admin` 汇总 `impulse.inspect`、`impulse.manage`、`impulse.reload` 及伤害权限）。
+`impulse.input` 与 `impulse.command.features` 默认为 `false`（前者按需授予玩家，后者归属 `impulse.inspect` / `impulse.admin` 继承）；其余管理与叶节点默认授予 OP（`impulse.admin` 汇总 `impulse.inspect`、`impulse.manage`、`impulse.reload` 及伤害权限）。当 `execution.settlement.damage: false` 时，`/impulse damage` 相关子命令会自动隐藏并拒绝执行。
 
 | 指令 | 作用 | 权限节点 |
 | --- | --- | --- |
 | `/impulseinput <binding>` | 请求本人已装备按键或 `visor:<key>` 技能 | `impulse.input`（默认 `false`） |
-| `/impulse help` | 查看可用指令帮助 | `impulse.inspect` 或任一叶节点 |
+| `/impulse help`<br>`/impulse features` | 查看可用指令帮助，或核对当前生效的宿主执行策略（重启生效） | `impulse.inspect` 或任一叶节点<br>`impulse.command.features`（默认 `false`） |
 | `/impulse status [player]` | 查看全局运行状态或指定玩家的动作诊断 | `impulse.command.status.global`<br>`impulse.command.status.self` / `.others` |
 | `/impulse lint`<br>`/impulse reload` | 校验磁盘配置，或异步重载技能、规则、行为与扩展 | `impulse.command.lint`<br>`impulse.reload` |
 | `/impulse damage sim <victim> <n> [from <a>] [tags ...]`<br>`/impulse damage apply <victim> <n> [from <a>] [tags ...]` | 试算或发起真实伤害结算（指定他人攻击者另需 `.from`） | `impulse.damage.simulate.self` / `.others` / `.from`<br>`impulse.damage.apply.self` / `.others` / `.from` |
@@ -62,15 +62,15 @@ next:
 
 ## CraftRite（别名 `/crt`） {#craftrite}
 
-采用扁平叶节点权限。以下 6 项默认向玩家开放：`craftrite.work.preview.self`、`craftrite.work.start.self`、`craftrite.work.cancel.self`、`craftrite.work.diagnose.self`、`craftrite.rite.trigger.self`、`craftrite.claim.self`；其余默认限 OP。
+采用扁平叶节点权限。以下 6 项默认向玩家开放：`craftrite.work.preview.self`、`craftrite.work.start.self`、`craftrite.work.cancel.self`、`craftrite.work.diagnose.self`、`craftrite.rite.trigger.self`、`craftrite.claim.self`；其余默认限 OP。受 `config.yml` `features` 关闭的查询、预览、开工或仪式命令会自动隐藏并拒绝执行。
 
 | 指令 | 作用 | 权限节点 |
 | --- | --- | --- |
-| `/crt help` | 查看当前账号可用的子命令列表 | 依调用者权限 |
-| `/crt status`<br>`/crt lint`<br>`/crt reload` | 查看运行概况、校验配置或热重载非原版配方（原版变动需重启） | `craftrite.status`<br>`craftrite.lint`<br>`craftrite.reload` |
+| `/crt help`<br>`/crt features` | 查看当前账号可用的子命令列表，或核对当前生效的运行开关与原版注册数 | 依调用者权限<br>`craftrite.features` |
+| `/crt status`<br>`/crt lint`<br>`/crt reload` | 查看运行概况、校验配置或热重载非原版配方（原版变动与 `features` 改动需重启） | `craftrite.status`<br>`craftrite.lint`<br>`craftrite.reload` |
 | `/crt structure list`<br>`/crt structure info <id>`<br>`/crt structure capture <id> [radius]` | 查询结构蓝图，或在世界内采集半径 `1..8` 蓝图（不覆盖已有文件） | `craftrite.structure.list`<br>`craftrite.structure.info`<br>`craftrite.structure.capture` |
 | `/crt station list`<br>`/crt station info <id>`<br>`/crt station open <id> [player]` | 列出站台、查看布局参数，或为指定玩家打开工坊界面 | `craftrite.station.list`<br>`craftrite.station.info`<br>`craftrite.station.open.self` / `.others` |
-| `/crt recipe list`<br>`/crt recipe info <id>` | 列出配方，或查看模式、耗时、批量上限与结果分支 | `craftrite.recipe.list`<br>`craftrite.recipe.info` |
+| `/crt recipe list`<br>`/crt recipe info <id>`<br>`/crt recipe materials <id>` | 列出配方、查看配方详情，或在不开窗情况下查看有序排布、材料与触媒（受 `work-preview` 控制） | `craftrite.recipe.list`<br>`craftrite.recipe.info`<br>`craftrite.recipe.materials` |
 | `/crt work preview`<br>`/crt work start <offer>`<br>`/crt work cancel` | 预览当前工坊并取预览号、提交预览号开工或取消加工 | `craftrite.work.preview.self`（默认 `true`）<br>`craftrite.work.start.self`（默认 `true`）<br>`craftrite.work.cancel.self`（默认 `true`） |
 | `/crt work diagnose [recipe\|*] [player]` | 诊断打开工坊中不匹配或缺少的材料与准入条件 | `craftrite.work.diagnose.self`（`true`） / `.others` |
 | `/crt rite inspect [player]`<br>`/crt rite trigger` | 检查视线内祭坛结构，或以主手触发 5 格内仪式 | `craftrite.rite.inspect.self` / `.others`<br>`craftrite.rite.trigger.self`（默认 `true`） |
@@ -81,11 +81,11 @@ next:
 
 ## Mastery {#mastery}
 
-[熟练度与成长](/plugins/mastery)使用 20 个精确叶节点。带玩家参数的指令支持在线名或单人原生选择器。默认对玩家开放的 7 项：`mastery.help`、`mastery.open.self`、`mastery.book.self`、`mastery.show.self`、`mastery.preview.self`、`mastery.choose.self`、`mastery.use.self`；其余默认限 OP。
+[熟练度与成长](/plugins/mastery)使用 21 个精确叶节点。带玩家参数的指令支持在线名或单人原生选择器。默认对玩家开放的 7 项：`mastery.help`、`mastery.open.self`、`mastery.book.self`、`mastery.show.self`、`mastery.preview.self`、`mastery.choose.self`、`mastery.use.self`；其余默认限 OP。受 `execution` 档案模式或开关关闭的指令会自动隐藏。
 
 | 指令 | 作用 | 权限节点 |
 | --- | --- | --- |
-| `/mastery help` | 查看可用命令帮助 | `mastery.help`（默认 `true`） |
+| `/mastery help`<br>`/mastery features` | 查看可用命令帮助，或查看本服当前生效的成长档案模式与开关 | `mastery.help`（默认 `true`）<br>`mastery.features.global` |
 | `/mastery open`<br>`/mastery book` | 打开成长页（无客户端时回退原版）或直接打开原版分步菜单 | `mastery.open.self`（默认 `true`）<br>`mastery.book.self`（默认 `true`） |
 | `/mastery show [玩家]` | 查看本人或指定玩家的经验、等级、节点与强化次数 | `mastery.show.self`（默认 `true`） / `.others` |
 | `/mastery preview <节点>` | 试算选择或变更该节点后的连带生效影响 | `mastery.preview.self`（默认 `true`） |
@@ -101,11 +101,11 @@ next:
 
 ## Custody {#custody}
 
-[保管与装备槽](/plugins/custody)的槽位从 `0` 编号（如 `demo:ring/0`）。`custody.use` 默认对玩家开放（含 6 项本人操作叶节点），`custody.admin` 默认授予 OP（含他人与全局叶节点）；14 个叶节点单独均为 `default: false`，可脱离分组按需单授。`resolve` 禁止自审，且 `applied` 与 `aborted` 分设独立权限。
+[保管与装备槽](/plugins/custody)的槽位从 `0` 编号（如 `demo:ring/0`）。`custody.use` 默认对玩家开放（含 6 项本人操作叶节点），`custody.admin` 默认授予 OP（含 9 项他人与全局叶节点）；15 个叶节点单独均为 `default: false`，可脱离分组按需单授。`resolve` 禁止自审，且 `applied` 与 `aborted` 分设独立权限。受 `features.properties` 关闭的动作会自动从命令树与帮助中隐藏。
 
 | 指令 | 作用 | 权限节点 |
 | --- | --- | --- |
-| `/custody help` | 查看可用命令帮助 | 任一已授权限 |
+| `/custody help`<br>`/custody features` | 查看可用命令帮助，或核对当前会话模式（`authoritative` / `read-only` / `disabled`）与 8 项开关 | 任一已授权限<br>`custody.features.global` |
 | `/custody open` | 打开保管菜单（无配套客户端时回退原版菜单） | `custody.open.self` |
 | `/custody list [页]`<br>`/custody list <玩家> [页]` | 按界面每页格数查看本人或他人槽位与待取回物品 | `custody.list.self`<br>`custody.list.others` |
 | `/custody inspect <槽>`<br>`/custody inspect <玩家> <槽>` | 查看指定槽位的物品、版本与授权明细 | `custody.inspect.self`<br>`custody.inspect.others` |
@@ -118,11 +118,11 @@ next:
 
 ## Fortune {#fortune}
 
-默认对玩家开放：`fortune.list`、`fortune.choose.self` 及 `history`、`receipt`、`counters`、`choices`、`settlement` 的 `.self` 权限；所有 `.others`、`.batch`、管理节点与动态入口权限 `fortune.preview.<入口键>` / `fortune.open.<入口键>` / `fortune.draw.<入口键>`（`.` 转 `~d`、`/` 转 `~s`、`:` 转 `.`）均默认限 OP。查询命令均支持 `[for <在线名|UUID|选择器>] [页]`。
+默认对玩家开放：`fortune.list`、`fortune.choose.self` 及 `history`、`receipt`、`counters`、`choices`、`settlement` 的 `.self` 权限；所有 `.others`、`.batch`、管理节点与动态入口权限 `fortune.preview.<入口键>` / `fortune.open.<入口键>` / `fortune.draw.<入口键>`（`.` 转 `~d`、`/` 转 `~s`、`:` 转 `.`）均默认限 OP。查询命令均支持 `[for <在线名|UUID|选择器>] [页]`。受 `config.yml` `features` 关闭的玩家入口命令会动态隐藏并拒绝执行。
 
 | 指令 | 作用 | 权限节点 |
 | --- | --- | --- |
-| `/fortune help`<br>`/fortune list [页]` | 查看可用命令，或列出本人可见的抽取入口 | 任意可见权限<br>`fortune.list`（默认 `true`） |
+| `/fortune help`<br>`/fortune list [页]`<br>`/fortune features [功能]` | 查看可用命令、列出本人可见抽取入口，或核对 15 项功能开关准入状态 | 任意可见权限<br>`fortune.list`（默认 `true`）<br>`fortune.features` |
 | `/fortune preview <入口> [页]` | 静态预览奖池候选项与权重（不消耗材料或计数） | `fortune.preview.<入口键>` |
 | `/fortune open <入口>` | 打开 Visor 图形抽取界面（无客户端时回退文字） | `fortune.open.<入口键>` |
 | `/fortune draw <入口> <次数>` | 发起指定次数的奖池抽取 | `fortune.draw.<入口键>` |
@@ -139,18 +139,18 @@ next:
 
 ## Parcel {#parcel}
 
-`parcel.help` 与 `parcel.use`（含 6 项本人操作叶节点）默认对玩家开放；`parcel.admin` 默认授予 OP（含只读查询与服务信息）；全部 14 个叶节点单独均为 `default: false`。三项高危写入权限 `parcel.recover`、`parcel.return.others`、`parcel.resolve.others` **默认关闭且不包含在 `parcel.admin` 中**。筛选参数中 `*` 表示不限。
+`parcel.help` 与 `parcel.use`（含 7 项本人操作叶节点）默认对玩家开放；`parcel.admin` 默认授予 OP（含只读查询、功能核对与服务信息）；全部 16 个叶节点单独均为 `default: false`。三项高危写入权限 `parcel.recover`、`parcel.return.others`、`parcel.resolve.others` **默认关闭且不包含在 `parcel.admin` 中**。筛选参数中 `*` 表示不限；受 `config.yml` `features` 关闭的子命令不会注册。
 
 | 指令 | 作用 | 权限节点 |
 | --- | --- | --- |
-| `/parcel help` | 查看可用命令帮助 | `parcel.help`（默认 `true`） |
-| `/parcel open [页] [分组] [来源]`<br>`/parcel open <投递ID>` | 打开图形/原生容器收件箱，或定位指定投递订单 | `parcel.open.self` |
+| `/parcel help`<br>`/parcel count` | 查看可用命令帮助，或单独查询本人当前待领订单数量（受 `features.count` 控制） | `parcel.help`（默认 `true`）<br>`parcel.count.self` |
+| `/parcel open [页] [分组] [来源]`<br>`/parcel open <投递ID>` | 打开图形/原生容器收件箱，或定位指定投递订单（受 `features.inbox` 控制） | `parcel.open.self` |
 | `/parcel list [页] [分组] [来源]` | 以文字列表查看本人待领记录与投递 ID | `parcel.list.self` |
-| `/parcel claim <投递ID> [数量]`<br>`/parcel take <投递ID> <版本>` | 领取当前项，或按所见版本精确领取指定订单 | `parcel.claim.self` |
-| `/parcel batch [页] [分组] [来源]` | 按顺序尝试领取本页全部可领订单（最多 64 次） | `parcel.batch.self` |
+| `/parcel claim <投递ID> [数量]`<br>`/parcel take <投递ID> <版本>` | 领取当前项，或按所见版本精确领取指定订单（受 `features.claim` 控制） | `parcel.claim.self` |
+| `/parcel batch [页] [分组] [来源]` | 按顺序尝试领取本页全部可领订单（最多 64 次；需同时开启 `inbox` 与 `claim`） | `parcel.batch.self` |
 | `/parcel status <投递ID> [目标]`<br>`/parcel receipt <领取ID> [目标]` | 核对投递订单或单次领取回执状态 | `parcel.status.self` / `.others`<br>`parcel.receipt.self` / `.others` |
 | `/parcel inspect <目标> [页] [分组] [来源]` | 管理员核对目标玩家待领记录（支持在线名/选择器/UUID） | `parcel.list.others` |
-| `/parcel pending [页]`<br>`/parcel info` | 查看全服未决/过期/待退回订单，或服务存储概况 | `parcel.pending.global`<br>`parcel.info` |
+| `/parcel pending [页]`<br>`/parcel info`<br>`/parcel features` | 查看全服未决/过期/待退回订单、服务存储概况，或核对运行开关（重启生效） | `parcel.pending.global`<br>`parcel.info`<br>`parcel.features` |
 | `/parcel recover <投递ID>` | 恢复载荷齐全的 `STAGED` 或释放未入包 `RESERVED` 预留 | `parcel.recover`（默认 `false`） |
 | `/parcel return <目标> <投递ID> <退回ID> <版本> confirm` | 申请将已接收订单的未领余量退回上游 | `parcel.return.others`（默认 `false`） |
 | `/parcel resolve <目标> <投递ID> <领取ID> <入包> <掉落> confirm` | 核实实际入包数与掉落数后结案挂起领取记录 | `parcel.resolve.others`（默认 `false`） |
@@ -161,7 +161,7 @@ next:
 
 | 指令 | 作用 | 权限节点 |
 | --- | --- | --- |
-| `/habitat help` | 查看当前账号可用的子命令列表 | 依调用者权限 |
+| `/habitat help`<br>`/habitat features [filter]` | 查看当前账号可用的子命令列表，或查看 11 项功能开关的配置/生效状态与被排除事件 | 依调用者权限<br>`habitat.features` |
 | `/habitat validate`<br>`/habitat reload`<br>`/habitat stats` | 校验配置、热重载运行态配置或查看活跃与静态表概况 | `habitat.validate`<br>`habitat.reload`<br>`habitat.stats` |
 | `/habitat inspect [keyword]`<br>`/habitat explain [keyword]`<br>`/habitat pending [keyword]` | 查看驻留地点、名额拦截原因或未完成操作条目 | `habitat.inspect.global`<br>`habitat.explain.global`<br>`habitat.pending.global` |
 | `/habitat recovery inspect`<br>`/habitat recovery retry <gen>` | 检查或重试待恢复的阶段场地构件记录 | `habitat.recovery.inspect.global`<br>`habitat.recovery.retry.global` |
@@ -197,7 +197,7 @@ next:
 
 | 指令 | 作用 | 权限节点 |
 | --- | --- | --- |
-| `/mythattr help`<br>`/mythattr lint`<br>`/mythattr reload` | 查看帮助、校验配置与存档状态，或异步重载全部配置 | `mythattr.help`<br>`mythattr.lint`<br>`mythattr.reload` |
+| `/mythattr help`<br>`/mythattr features [explain <feature>]`<br>`/mythattr lint`<br>`/mythattr reload` | 查看帮助、核对/解释 `execution` 与 `storage` 开关（重启生效）、校验配置或异步重载 | `mythattr.help`<br>`mythattr.features.view` / `.explain`<br>`mythattr.lint`<br>`mythattr.reload` |
 | `/mythattr status [entity]` | 查看全局运行概览或指定实体的 Buff、标签与资源摘要 | `mythattr.status`<br>`mythattr.status.self` / `.others` |
 | `/mythattr stat list`<br>`/mythattr stat explain <entity> <stat>`<br>`/mythattr stat set <entity> <stat> <v>`<br>`/mythattr stat reset <entity> <stat>` | 列出属性定义、拆解属性明细，或设置/重置基础值 | `mythattr.stat.list`<br>`mythattr.stat.explain.self` / `.others`<br>`mythattr.stat.set.self` / `.others`<br>`mythattr.stat.reset.self` / `.others` |
 | `/mythattr resource list [entity]`<br>`/mythattr resource set\|add <e> <res> <v>`<br>`/mythattr resource ratio\|charge <e> <res> <v>`<br>`/mythattr resource batch <e> <costs>`<br>`/mythattr resource fill <e> [res]` | 查询、设置、增减、按比例调整、扣费、原子批扣或补满资源 | `mythattr.resource.list` / `.self` / `.others`<br>`mythattr.resource.set` / `.add`<br>`mythattr.resource.ratio` / `.charge`<br>`mythattr.resource.batch`<br>`mythattr.resource.fill` / `.fillall`（均分 `.self`/`.others`） |
@@ -210,7 +210,7 @@ next:
 
 | 指令 | 作用 | 权限节点 |
 | --- | --- | --- |
-| `/charter help`<br>`/charter menu [成就ID]` | 查看帮助，或打开成就菜单/查看本人可见成就详情 | `charter.help`（默认 `true`）<br>`charter.menu`（默认 `true`） |
+| `/charter help`<br>`/charter features`<br>`/charter menu [成就ID]` | 查看帮助、核对 `execution` 档案模式与开关，或打开成就菜单/查看本人可见成就详情 | `charter.help`（默认 `true`）<br>`charter.features.view`<br>`charter.menu`（默认 `true`） |
 | `/charter status [player]` | 查看全局概况或指定玩家的成就摘要 | `charter.status.global`<br>`charter.status.self`（`true`） / `.others` |
 | `/charter lint`<br>`/charter reload` | 检查前置环与配置语法，或异步重载成就配置 | `charter.lint.global`<br>`charter.reload.global` |
 | `/charter definition list [cat]`<br>`/charter first get <id> [period]` | 列出全服成就定义（含隐藏项）或查询全服首次记录 | `charter.definition.read.global`<br>`charter.first.read.global` |

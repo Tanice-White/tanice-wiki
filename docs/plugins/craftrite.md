@@ -10,7 +10,7 @@ next:
 
 # 多方块与仪式
 
-CraftRite 用来做服务器里的**多方块/实体祭坛仪式**、**自定义矩阵工坊**以及**原版工作站自定义配方**。首次启动仅在 `plugins/CraftRite/` 下创建空的 `structures/`、`stations/`、`recipes/` 目录，**不写入默认 `config.yml` 或示例配置**（三个目录均支持任意子文件夹递归加载 `.yml` / `.yaml`）。直接手写定义或从 Studio 导出后即可加载，仅需调整宿主预算或开启溢出暂存时才新建 `config.yml`。
+CraftRite 用来做服务器里的**多方块/实体祭坛仪式**、**自定义矩阵工坊**以及**原版工作站自定义配方**。首次启动会在 `plugins/CraftRite/` 下自动创建空的 `structures/`、`stations/`、`recipes/` 目录，以及带中文注释的 `plugins/CraftRite/config.yml`（含 `features` 开关、`parcel-overflow: false` 与 `budgets` 预算，**不写入任何示例结构、工坊或配方**；手写配置保持原样，保留首行 `# Tenon runtime` 标记的简单配置升级时仅补缺项）。三个目录均支持任意子文件夹递归加载 `.yml` / `.yaml`。
 
 <WikiShot name="altar" caption="星辉祭坛的 Studio 预览。四角高柱用紫水晶封顶，沿地面金色斜线向内就能找到附魔台核心。" />
 
@@ -114,5 +114,5 @@ linked_start:
 ## 断电保护、Parcel 暂存与重载说明
 
 - **防丢料与订单恢复**：读条期间若祭坛节点被破坏，未消耗材料会自动安全退还；如果玩家离线或背包满，产物会暂存进个人待领箱，玩家清出背包后执行 `/crt claim` 即可领取。退还工作站余料时会在玩家数据中暂存带来源服标识的回执，若退料期间断线，请让玩家回到来源服完成自动核销。异常中断导致状态为 `UNKNOWN` 的订单不会自动重放，管理员应先用 `/crt order inspect <uuid>` 核对背包、费用与日志，完成人工补偿后再凭 `craftrite.order.resolve.global` 执行 `/crt order resolve <uuid> <rev> confirm-compensated <reason>` 结案。
-- **可选接入 Parcel**：安装 [Parcel](/plugins/parcel) 后，在 `plugins/CraftRite/config.yml` 顶层同时写入 `budgets: {}` 与 `parcel-overflow: true` 并执行 `/crt reload`（默认关闭），即可在玩家离线或背包满时将退还余料、退料和独立仪式产物逐组转交至 Parcel 暂存箱，保留物品原始数据（工坊成品仍留在工坊成品槽内；未发现 Parcel 或单组超过 2 MiB 时沿用原订单待领流程）。已进入 Parcel 投递流程的订单只会按原投递编号重试确认，不会改为直接入包。
-- **配置热重载**：改完结构、工坊、宿主预算或非原版配方后先执行 `/crt lint` 检查，再运行 `/crt reload` 生效。管理与排查指令见 [指令与权限大全](/guide/commands#craftrite)。
+- **可选接入 Parcel**：安装 [Parcel](/plugins/parcel) 后，在 `plugins/CraftRite/config.yml` 顶层开启 `parcel-overflow: true`（各顶层节相互独立，无需再强制补写 `budgets: {}`）并执行 `/crt reload`，即可在玩家离线或背包满时将退还余料、退料和独立仪式产物逐组转交至 Parcel 暂存箱，保留物品原始数据（工坊成品仍留在工坊成品槽内；未发现 Parcel 或单组超过 2 MiB 时沿用原订单待领流程）。已进入 Parcel 投递流程的订单只会按原投递编号重试确认，不会改为直接入包。
+- **按服控制与配置重载**：在 `plugins/CraftRite/config.yml` 的 `features` 节可独立开关 `recipe-query`、`work-preview`、`personal-stations`、`physical-stations`、`rituals`、`vanilla-recipes` 与 `new-orders`（详见 [工坊与运行配置](/plugins/craftrite-stations#运行配置与分服开关)）。**修改 `features` 须重启服务器**（`/crt lint` 可在重启前预检，但 `/crt reload` 会拒绝 `features` 变更），重启后用 `/crt features` 核对；关闭 `new-orders` 后仍完整保留已有订单结算、退料、恢复与 `/crt claim`。结构、工坊、非原版配方、`parcel-overflow` 与 `budgets` 支持先 `/crt lint` 再 `/crt reload` 生效。完整管理命令见 [指令与权限大全](/guide/commands#craftrite)。

@@ -10,9 +10,9 @@ next:
 
 # 奖池、保底与掉落
 
-Fortune 用来管理服务器里的**奖池抽奖、个人奖励选择、保底计数、原版掉落改写以及世界事件战利品结算**。首次启动只在 `plugins/Fortune/` 下建立配置目录及六个子目录（`pools/`、`rewards/`、`distributions/`、`draws/`、`sources/`、`extensions/`），**不自动生成默认 `config.yml` 或示例文件**；空安装不发奖，未配置的来源保持原版行为。
+Fortune 用来管理服务器里的**奖池抽奖、个人奖励选择、保底计数、原版掉落改写以及世界事件战利品结算**。首次启动会在 `plugins/Fortune/` 下自动建立六个空内容子目录（`pools/`、`rewards/`、`distributions/`、`draws/`、`sources/`、`extensions/`）与带中文注释的 `plugins/Fortune/config.yml`（仅含 `features` 15 项开关与运行预算，**不写入任何示例奖池或玩法配置**；手写配置保持原样，保留首行 `# Tenon runtime` 标记的简单配置升级时仅补缺项；`/fortune validate` 与 `/fortune reload` 均为只读，不会写入文件）。空安装不发奖，未配置的来源保持原版行为。
 
-`pools/`、`rewards/`、`draws/`、`distributions/` 和 `sources/` 均支持任意子目录递归读取 YAML。你可以在同一文件中写多个顶层分组，也可以在对应目录里用顶层 `id` 定义单个对象；对象之间均使用显式 ID 引用。启动时若无人在线且已配置适用的 Crucible 奖品，插件可能预先生成一件样品完成预热并立即丢弃，不会创建订单或发放物品。
+`pools/`、`rewards/`、`draws/`、`distributions/` 和 `sources/` 均支持任意子目录递归读取 YAML。你可以在同一文件中写多个顶层分组，也可以在对应目录里用顶层 `id` 定义单个对象；对象之间均使用显式 ID 引用。启动时若无人在线、`features.new-orders: true` 且已配置适用的 Crucible 奖品，插件可能预先生成一件样品完成预热并立即丢弃，不会创建订单或发放物品。分服功能开关详见 [事件结算、分服开关与预算](/plugins/fortune-events#运行配置与分服开关)。
 
 ## 接入抽取按钮与自定义界面
 

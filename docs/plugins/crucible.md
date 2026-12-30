@@ -12,14 +12,52 @@ next:
 
 Crucible 用来制作服务器里的自定义武器、护甲、饰品和消耗品。
 
-首次启动时，插件只在 `plugins/Crucible/` 下创建四个空配置目录，**不自动发放物品或写入示例配置**。四个目录均递归读取任意文件名与子目录中的 `.yml`、`.yaml`，文件顶层直接以 ID 为键（使用小写字母、数字、`_`、`-` 与分段 `.`，最长 96 字符，同一目录树内不可重复）：
+首次启动时，插件会在 `plugins/Crucible/` 下创建四个空配置目录与带中文注释的 `plugins/Crucible/config.yml`，**不自动发放物品或写入示例配置**（手写 `config.yml` 保持原样；保留首行 `# Tenon runtime` 标记的简单配置升级时仅补缺项；`/crc lint` 与 `/crc reload` 保持只读，不写入文件）。四个目录均递归读取任意文件名与子目录中的 `.yml`、`.yaml`，文件顶层直接以 ID 为键（使用小写字母、数字、`_`、`-` 与分段 `.`，最长 96 字符，同一目录树内不可重复）：
 
-| 目录 | 配置文件内容 |
+| 目录 / 文件 | 配置文件内容 |
 | --- | --- |
+| `config.yml` | 首次启动自动生成：`features` 13 项按服运行开关（修改后需重启） |
 | `items/` | 物品模板、父模板与套装/形态效果模板（只配置此目录即可起步） |
 | `qualities/` | 随机生成品质与词条数量规则 |
 | `affixes/` | 随机词条、属性/参数范围与互斥组 |
 | `sets/` | 套装激活档位与按物品形态切换的效果组 |
+
+## 分服运行开关（`config.yml`）
+
+在 `plugins/Crucible/config.yml` 的 `features` 节可按子服角色分项开关物品按键、被动规则、消耗品、装备属性/标签/增益/套装、实例写回以及生成与发放（顶层只接受 `features`；修改后**必须重启服务器**，运行期执行 `/crc lint` 或 `/crc reload` 会报错并沿用启动期设置）。重启后用 `/crc features`（权限 `crucible.command.features`）核对开关与 Impulse 接入状态：
+
+```yaml
+features:
+  input-bindings: true
+  passive-rules: true
+  consumables: true
+  attributes: true
+  tags: true
+  buffs: true
+  set-bonuses: true
+  instance-edits: true
+  # 以下三项注释时继承上级默认值；取消注释设为 false 可单独关闭，上级关闭时不可设为 true：
+  # counter-edits: true    # 默认跟随 instance-edits
+  # visual-edits: true     # 默认跟随 instance-edits
+  # timed-frames: true     # 默认跟随 visual-edits
+  generation: true
+  delivery: true
+```
+
+| 配置项 | 默认值 | 关闭后的实际行为 |
+| --- | --- | --- |
+| `input-bindings` | `true` | 停止向 Impulse 发布左右键与 `visor:*` 按键触发；与 `passive-rules` 同关时不向 Impulse 注册装备槽与变更通知 |
+| `passive-rules` | `true` | 停止向 Impulse 发布非按键、非 `consume` 的被动装备规则（按键施法附带的消耗扣费仍保留） |
+| `consumables` | `true` | 停止接入 Impulse 消耗监听，并主动拦截带 Crucible ID 物品的食用/饮用事件（包括原版吃喝） |
+| `attributes` / `tags` / `buffs` | `true` | 分别停止向 MythAttr 挂载装备属性、标签与常驻增益并跳过对应校验；三者全关时不要求 MythAttr 玩家属性控制权 |
+| `set-bonuses` | `true` | 不评估套装与形态效果组，并跳过 `template: true` 定义的校验（`/crc set list` / `inspect` 仍可用） |
+| `instance-edits` | `true` | 拒绝所有实例改写（升级、刷新、参数/词条/品质/修饰器/署名修改及自动迁移写回）；穿戴同步时仍在内存中按新模板读取但不写回物品；自动连带关闭以下三项 |
+| `counter-edits` | 跟随 `instance-edits` | 保留计数读取，拒绝计数器修改命令与写入（`instance-edits: true` 时版本迁移仍可补缺新计数器） |
+| `visual-edits` | 跟随 `instance-edits` | 禁用形态与帧号修改命令及 `crucible:set_state` / `cycle_state` / `set_frame` / `step_frame` 规则动作；自动连带关闭 `timed-frames` |
+| `timed-frames` | 跟随 `visual-edits` | 停止 `interval_ticks` 自动轮播推进帧，手动切帧仍受 `visual-edits` 控制 |
+| `generation` / `delivery` | `true` / `true` | 分别关闭按 ID 生成新实例与向玩家发放（`/crc item give` 需两项同开；已有物品的读取、渲染与 `use_remainder` 渲染仍保留） |
+
+无论开关如何设置，玩家权限 / Charter 资格门禁、独立实例 UUID 防复制去重与撤销清理始终生效；受开关关闭的修改/发放命令会自动从命令树与 `/crc help` 隐藏。
 
 ## 做出第一把武器
 

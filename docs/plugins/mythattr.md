@@ -12,11 +12,40 @@ next:
 
 MythAttr 用来给服务器添加自定义 RPG 属性（如攻击力、暴击率、法术强度、冰霜抗性），并决定这些属性之间如何联动、哪些属性需要同步到原版血量和移速上。
 
-首次启动时，插件只在 `plugins/MythAttr/` 下创建空的 `stats/` 和 `buffs/` 目录，不写入示例或默认配置。`config.yml` 和 `vanilla.yml` 按需自行创建；`stats/` 目录递归读取任意文件名与子目录中的 `.yml`、`.yaml`（允许的顶层分段为 `stats`、`resources`、`modifiers`）。请勿在根目录保留旧版 `stats.yml`、`buffs.yml` 或 `damage.yml`，否则校验会失败。
+首次启动时，插件会在 `plugins/MythAttr/` 下自动创建空的 `stats/`、`buffs/` 目录以及带中文注释的 `plugins/MythAttr/config.yml`（仅含 `execution` 按服开关、`storage`、`control`、`lifecycle`、`init`、`health_bar` 与 `integrations` 骨架，**不写入 `vanilla.yml` 或任何示例属性/Buff**；手写 `config.yml` 保持原样，保留首行 `# Tenon runtime` 标记的简单配置升级时仅补缺项；`/mythattr lint` 与 `/mythattr reload` 保持只读，删除 `config.yml` 需重启重建）。`stats/` 目录递归读取任意文件名与子目录中的 `.yml`、`.yaml`（允许的顶层分段为 `stats`、`resources`、`modifiers`）。请勿在根目录保留旧版 `stats.yml`、`buffs.yml` 或 `damage.yml`，否则校验会失败。
+
+## 分服运行开关（`config.yml` 的 `execution`）
+
+在 `plugins/MythAttr/config.yml` 的 `execution` 节可按子服角色独立关闭非玩家采样、原版属性/药水映射、资源流转或 Buff 计算（9 个键均为严格布尔值，默认全为 `true`；未知键、扁平写法 `execution.non-players` 或非布尔值均会校验失败）。**修改 `execution` 任意项或 `storage.enabled` 必须重启服务器**（`/mythattr reload` 会拒绝变动并保持活动设置），重启后用 `/mythattr features`（`mythattr.features.view`）与 `/mythattr features explain <feature>`（`mythattr.features.explain`）核对：
+
+```yaml
+execution:
+  non-players: true
+  vanilla-attributes: true
+  vanilla-inputs: true
+  potion-rules: true
+  resource-costs: true
+  resource-flows: true
+  buff-applications: true
+  buff-modifiers: true
+  buff-periodic: true
+```
+
+| `execution.*` 配置项 | 关闭后的实际行为与冲突校验 |
+| --- | --- |
+| `non-players` | 不监听非玩家实体入世/离世、跳过区块扫描与非玩家药水规则（通过纯 API 创建的无实体类型 UUID 档案仍可用） |
+| `vanilla-attributes` | 停止读写原版属性及同步生命/饱食消耗（属性仍按定义基础值、本地修饰器与派生计算；`food`/`saturation`/`air` 保持原版资源）。**冲突规则：关闭时必须保持 `health_bar.resource: ""`**（仅关生命同步可保持本项开启并留空 `health_bar.resource`） |
+| `vanilla-inputs` | 停止监听原版装备、药水与切手事件，不采样 `vanilla.yml` 的属性映射 |
+| `potion-rules` | 不注册药水规则监听与登录清理，停用 `vanilla.yml` 的药水拦截/缩放/转译 |
+| `resource-costs` | 拒绝资源扣费（`charge`、`batch`、负数 `add`）、预留冻结与带 `COST` 原因的改动；不影响伤害结算、正数 `set`/`add` 与自动资源流 |
+| `resource-flows` | 暂停 `flow:` 定时回复/衰减（保留玩家存档内已保存的等待延迟，后续重新开启时续接） |
+| `buff-applications` | 拒绝新施加 Buff、正向增层/延长时间与暂停计时；仍保留读档恢复、减层/减时、取消暂停、撤回/移除/驱散与自然到期。**冲突规则：`potion-rules: true` 且 `vanilla.yml` 含 `action: TRANSLATE` 时不可关闭本项** |
+| `buff-modifiers` | Buff 不向属性挂载任何修饰器（仍保留 `granted_entity_tags`、层数与时长供条件判断） |
+| `buff-periodic` | 不调度 `period_ticks` 周期回调（`ONLINE_TIME` 与 `WALL_CLOCK` 自然到期照常生效） |
 
 ## 在自定义页面查看个人属性
 
-在 `plugins/MythAttr/config.yml` 的 `integrations.catalog` 下选择需要向页面公开的字段，即可通过 [Tenon 数据目录](/plugins/tenon#catalog) 读取 `mythattr.hud`（玩家默认拥有 `mythattr.hud.self` 权限，设置 `enabled: false` 可关闭）。修改后执行 `/mythattr reload`，并用 `/mythattr lint` 核对注册状态：
+首次生成的 `plugins/MythAttr/config.yml` 已预填 `integrations.catalog`（默认 `enabled: true`、四项列表为空）与 `integrations.visor.enabled: true`。在 `integrations.catalog` 下选择需要向页面公开的字段，即可通过 [Tenon 数据目录](/plugins/tenon#catalog) 读取 `mythattr.hud`（玩家默认拥有 `mythattr.hud.self` 权限，设置 `enabled: false` 可关闭）。修改后执行 `/mythattr reload`，并用 `/mythattr lint` 核对注册状态：
 
 | 配置列表 | 行 KEY 示例 | 可读内容与默认状态 |
 | --- | --- | --- |

@@ -10,7 +10,7 @@ next:
 
 # Tenon · 存档与条件
 
-Tenon 是全套插件的公共基础前置。每台服务器只需安装一份 `Tenon.jar`（已包含调度、共享条件与可选的数据服务）。空安装启动时只创建 `plugins/Tenon/` 与 `plugins/Tenon/conditions/` 目录，不会自动生成 `config.yml`、`data.yml`、空存档或备用数据库。
+Tenon 是全套插件的公共基础前置。每台服务器只需安装一份 `Tenon.jar`（已包含调度、共享条件、统一运行配置初始化与可选的数据服务）。空安装启动时会自动创建 `plugins/Tenon/`、`plugins/Tenon/conditions/` 目录以及带中文注释的 `plugins/Tenon/config.yml`，**不会自动生成 `data.yml`、空存档或备用数据库**。
 
 ## 公开数据与可选命令回执 {#catalog}
 
@@ -176,9 +176,15 @@ available: "conditions.night && !world.thundering"
 
 查看 Tenon 运行、宿主队列、数据库与同步状态的完整指令见 [指令与权限大全](/guide/commands#tenon)。
 
-## 并发和主线程时间
+## 并发、主线程时间与运行配置初始化（`config.yml`）
 
-如需调整调度线程与回调预算，可按需创建 `plugins/Tenon/config.yml`（未知字段会阻止启动；省略参数采用默认值；所有主机与连接池参数均在重启后生效）。执行 `/tenon status`、`/tenon host list`、`/tenon host info <host>` 与 `/tenon data` 可定位排队发生在调度队列、获取连接、执行 SQL 还是主线程回调阶段。修改吞吐参数不会改变玩家资格或同一请求的去重规则。
+首次启动时，Tenon 会自动生成带中文注释的 `plugins/Tenon/config.yml`（未知字段会阻止启动；省略参数采用默认值；所有主机与连接池参数均在重启后生效）。生态内所有插件共用 Tenon 提供的运行配置初始化机制：
+
+- **保护手写配置**：不带首行 `# Tenon runtime <sha256>` 标记的手写文件或超过 `256 KiB` 的文件绝不改写。
+- **版本升级仅补缺项**：保留首行标记且采用 2 空格简单标量映射的 YAML（或顶格 `key=value` 的 `.properties`）在模板新增字段时，仅自动追加缺失项并保留既有值、注释与换行符；一旦改写成含列表或复杂结构的配置，将停止自动合并，由管理员手动维护。
+- **诊断与重载只读**：各插件的 `lint` / `validate` / `reload` 路径均不生成也不改写运行配置，文件被删除后仅在下一次启动时按模板重建。
+
+执行 `/tenon status`、`/tenon host list`、`/tenon host info <host>` 与 `/tenon data` 可定位排队发生在调度队列、获取连接、执行 SQL 还是主线程回调阶段。修改吞吐参数不会改变玩家资格或同一请求的去重规则。
 
 | 文件 | 参数 | 默认行为 |
 | --- | --- | --- |

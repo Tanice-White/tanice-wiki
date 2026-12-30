@@ -14,7 +14,7 @@ next:
 
 ## 写全局触发规则（`plugins/Impulse/rules/*.yml`）
 
-如果不绑在某把特定武器上，而是想做成「只要身上带某个 Buff 就生效」「吃到某个模板 ID 的物品触发」或「全服实体通用」的被动效果，就写在 `plugins/Impulse/rules/*.yml` 里；常用动作可抽成模板放进 `plugins/Impulse/extensions/*.yml` 复用。
+如果不绑在某把特定武器上，而是想做成「只要身上带某个 Buff 就生效」「吃到某个模板 ID 的物品触发」或「全服实体通用」的被动效果，就写在 `plugins/Impulse/rules/*.yml` 里；常用动作可抽成模板放进 `plugins/Impulse/extensions/*.yml` 复用。当 `impulse.yml` 设置 `execution.passive-rules: false` 时，本目录、`active-when`、`consume` 监听、原版伤害规则观测与非按键装备规则全部停用（仅保留 `left`、`right`、`visor:*` 按键触发）。
 
 ::: code-group
 ```yaml [跟着 Buff 生效]
@@ -134,7 +134,8 @@ rules:
   - { trigger: hit, effect: { type: "charter:grant", node: "zone.buff.frenzy", duration-ticks: 200, world-scoped: true } }
 ```
 
-- **受管位移（`motion:`）**：`dash` 移动自身（默认 `destination: forward`，可选 `follow-pitch: true` 或 `point`），`pull` 牵引 `target: hit`（默认拉向施法者起步位置），`stop` 急停当前路径；支持 `speed`（`(0, 3.9]`）、`distance`（`(0, 256]`）、`duration`（`1..200`）、`priority`、`stop-on-entity`、`radius`、`max-targets`、`require-ground` 与 `landing-ticks`。单实体同时仅运行一条路径，位移经由正常速度仲裁，不豁免反作弊。
+- **受管位移（`motion:`）**：`dash` 移动自身（默认 `destination: forward`，可选 `follow-pitch: true` 或 `point`），`pull` 牵引 `target: hit`（默认拉向施法者起步位置），`stop` 急停当前路径；支持 `speed`（`(0, 3.9]`）、`distance`（`(0, 256]`）、`duration`（`1..200`）、`priority`、`stop-on-entity`、`radius`、`max-targets`、`require-ground` 与 `landing-ticks`。单实体同时仅运行一条路径，位移经由正常速度仲裁，不豁免反作弊（纯表现关闭碰撞时拒绝 `stop-on-entity: true`）。
+- **分服动作开关边界**：在 `impulse.yml` `execution` 中关闭对应项时会按动作类型拦截——`buff` / `buff-change` / `active-when` 受 `settlement.buffs` 控制，`resource` 受 `settlement.healing` 控制，`consume` 受 `settlement.costs` 控制，自身 `motion` 受 `movement.self` 控制，对他人 `motion` / `interrupt` / `block` 受 `movement.external` 控制，`object` 需开启 `targeting.search` 与 `collision`，`focus` / `recall` / `remove` / `clear` 受 `summons` 控制。
 - **冷却调整（`cooldown:`）**：`kind` 可选 `ADJUST`（修改下次恢复 `ticks`）、`RESTORE`（恢复 `count` 次充能）、`RESET`（重置充能池）、`PAUSE` 与 `RESUME`，不影响独立的 `shared-cooldown`。
 - `charter:grant` 中的 `node` 填不带 `cap:` 前缀的资格名，不会写入 Bukkit 权限，且禁止通配符。
 - 规则支持多层派生技能联动（深度上限 4，同一根操作共享 32 次派生额度），内置防死循环保护。

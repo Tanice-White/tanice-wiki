@@ -145,8 +145,9 @@ crimson_elixir:
 
 - `consumable`：支持直接写秒数，或展开填写 `seconds`、`animation`、`sound`、`particles`；`animation` 支持 12 种动作：`NONE`、`EAT`、`DRINK`、`BLOCK`、`BOW`、`SPEAR`、`CROSSBOW`、`SPYGLASS`、`TOOT_HORN`、`BRUSH`、`BUNDLE`、`TRIDENT`。
 - `use_cooldown`：支持直接写秒数，或展开填写 `seconds` 与冷却分组 `group`。
-- `use_remainder`：用完后退回的空瓶或剩余物品，可以写原版材质（如 `glass_bottle`），也可以写 `crucible:<物品ID>` 退回另一件自定义物品（可堆叠物品不能内嵌唯一单件 UUID 物品作为余物）。
+- `use_remainder`：用完后退回的空瓶或剩余物品，可以写原版材质（如 `glass_bottle`），也可以写 `crucible:<物品ID>` 退回另一件自定义物品（可堆叠物品不能内嵌唯一单件 UUID 物品作为余物；关闭 `features.generation` 时，已有物品的余物仍可正常渲染）。
 - `death_protection`：设为 `true` 让物品拥有类似不死图腾的免死效果。
+- 若在 `config.yml` 中设置 `features.consumables: false`，所有带 Crucible ID 的物品都会被拦截吃喝事件（含原版食用），并关闭 `consume` 触发规则。
 
 ## 自定义挖掘工具
 

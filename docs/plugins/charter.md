@@ -14,7 +14,7 @@ Charter 专门负责**自定义成就、条件进度、原版进度展示、解�
 
 ## 安装、档案版本与备份
 
-首次启动只创建 `plugins/Charter/` 与空的 `plugins/Charter/achievements/` 目录，**不会**自动生成 `config.yml` 或示例成就（空目录启动显示 0 项成就属正常状态）。如需调整展示、采集或保存参数，按需自行创建 `plugins/Charter/config.yml`。
+首次启动会自动创建 `plugins/Charter/`、空的 `plugins/Charter/achievements/` 目录，以及带中文注释的 `plugins/Charter/config.yml`（**不会**自动生成示例成就，空目录启动显示 0 项成就属正常状态）。手写 `config.yml` 保持原样；保留首行 `# Tenon runtime` 标记的简单配置升级时仅补缺项；`/charter reload` 保持只读，不会写入文件。
 
 ::: warning 档案 v3 要求与成套备份
 - 玩家档案**仅接受 v3 版本**，会拒绝 v1、v2 旧档（含旧档的玩家将无法进服）。升级或切换前请保留原存储，并使用独立的空存储或已核实的 v3 存储。
@@ -22,12 +22,41 @@ Charter 专门负责**自定义成就、条件进度、原版进度展示、解�
 - 快速重登时可能遇到前一次切服存档尚未释放锁，请稍后重连，切勿手动删除数据库中的切服锁。
 :::
 
-如需修改持久化等待参数，可在 `plugins/Charter/config.yml` 的 `persistence` 节配置以下三项（**修改后需重启生效**）：
+## 按服控制档案与进度（`execution` 与 `persistence`）
+
+在 `plugins/Charter/config.yml` 的 `execution` 节可按子服角色独立控制档案模式、进度触发与资格变更（顶层仅接受 `execution`、`persistence`、`display`、`harvest`，未知键会拒绝加载）。**修改 `execution` 或 `persistence` 必须重启服务器**（`/charter reload` 会拒绝 `execution` 变动并保持旧配置），启动后用 `/charter features`（权限 `charter.features.view`）核对当前生效状态：
+
+```yaml
+execution:
+  profiles: authoritative        # authoritative（默认）| read-only | disabled
+  # 以下布尔开关注释时默认继承上级；取消注释可单独关闭：
+  # vanilla: true                # 继承 profiles == authoritative；read-only 可单独开启
+  # progress: true               # 继承 profiles == authoritative
+  # custom: true                 # 继承 progress
+  # first-records: true          # 继承 progress
+  # corrections: true            # 继承 profiles == authoritative
+  # grant: true                  # 继承 profiles == authoritative
+  # revoke: true                 # 继承 profiles == authoritative
+  blocked-triggers: []           # 需填写规范小写完整触发器 ID，如 ["vanilla:entity_kill"]
+```
+
+| 配置项 | 默认值与继承规则 | 关闭或切换模式后的实际行为 |
+| --- | --- | --- |
+| `execution.profiles` | `authoritative` | `authoritative`：获取跨服租约并正常读写、广播目录与恢复全服首次。<br>`read-only`：无租约只读最新已提交修订，不写回进度/授权/提示/首次记录；收到跨服通知后立即失效旧快照并异步刷新，无通知时每 `transfer-lock-ttl-ms / 3`（默认 10 秒）轮询刷新，读取失败或快照达到 `transfer-lock-ttl-ms` 时按失败关闭拒绝陈旧资格。<br>`disabled`：不加载玩家档案与原版触发器，跳过离线与回执查询，仅保留成就定义与全服首次查询。 |
+| `execution.vanilla` | 跟随 `profiles == authoritative` | 设为 `false` 时停止原版事件采样与水下步行轮询；`read-only` 模式仅允许显式开启该项，`disabled` 模式禁止开启。 |
+| `execution.progress` | 跟随 `profiles == authoritative` | 设为 `false` 时停止自动推进成就与进度图收敛；`profiles != authoritative` 时禁止设为 `true`。 |
+| `execution.custom` | 跟随 `progress` | 设为 `false` 时拒绝非 `vanilla:` 触发与可靠回执入账（已有回执在非 `disabled` 下仍可查）；`progress: false` 时禁止设为 `true`。 |
+| `execution.first-records` | 跟随 `progress` | 设为 `false` 时不登记新的全服首次（权威服仍恢复已有待决首次）；`progress: false` 时禁止设为 `true`。 |
+| `execution.corrections` | 跟随 `profiles == authoritative` | 设为 `false` 时禁用人工补完、重置与手动加进度；`profiles != authoritative` 时禁止设为 `true`。 |
+| `execution.grant` / `revoke` | 跟随 `profiles == authoritative` | 分别控制直接授权/拒绝与撤销直接授权（已完成成就派生的资格继续生效）；`profiles != authoritative` 时禁止设为 `true`。 |
+| `execution.blocked-triggers` | `[]` | 按规范小写完整触发器 ID 屏蔽采样、普通触发与可靠回执入账（未规范化的字符串会报错）。 |
+
+`persistence` 节参数如下（同样**修改后需重启生效**）：
 
 | 参数 | 默认值 | 范围 | 说明 |
 | --- | --- | --- | --- |
 | `persistence.debounce-ms` | `300` | `0`–`10000` | 合并写入的防抖等待时间（毫秒） |
-| `persistence.transfer-lock-ttl-ms` | `30000` | `2000`–`300000` | 跨服会话租约有效期（毫秒） |
+| `persistence.transfer-lock-ttl-ms` | `30000` | `2000`–`300000` | 跨服会话租约有效期，同时决定 `read-only` 模式的快照轮询周期（`1/3`）与失效上限（毫秒） |
 | `persistence.transfer-lock-wait-ms` | `3000` | `0`–`30000` | 登录时等待切服锁释放的上限（毫秒） |
 
 ## 菜单、入口与交互隔离

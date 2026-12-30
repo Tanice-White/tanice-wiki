@@ -14,13 +14,13 @@ Lineage 专门维护实体的**归属关系**（例如箭矢、召唤物或逻�
 
 ## 空安装与原版默认阵营分类（`config.yml`）
 
-首次启动只创建 `plugins/Lineage/` 目录，`config.yml` 与 `factions.yml` 均为可选文件，**不会**自动生成默认配置、示例阵营或空关系快照。省略 `config.yml` 时默认开启原版分类（玩家间默认中立、玩家与原版敌对生物互为敌方）。按需创建 `plugins/Lineage/config.yml` 可覆盖以下选项：
+首次启动时会自动创建 `plugins/Lineage/` 目录与带中文注释的 `plugins/Lineage/config.yml`，**不会**自动生成 `factions.yml`、示例阵营或空关系快照。已有手写 `config.yml` 保持原样；保留首行 `# Tenon runtime` 标记的简单配置升级时仅补缺项。`/lineage lint` 与 `/lineage reload` 均为只读，删除 `config.yml` 后会在下次启动时重建。默认生成项与可选扩展如下：
 
 ```yaml
-# 以下 neutral-entity-types 为局部节选；省略该项使用内置 14 种中立生物，显式填写会整体替换默认列表
+# 默认模板中 player-self-attitude 为注释状态；neutral-entity-types 省略时使用内置 14 种中立生物，显式填写会整体替换默认列表
 vanilla-seed:
   enabled: true
-  player-self-attitude: NEUTRAL
+  # player-self-attitude: NEUTRAL
   neutral-entity-types: [WOLF, BEE, IRON_GOLEM]
 
 ownership:
@@ -31,7 +31,7 @@ persistence:
 ```
 
 - `vanilla-seed.enabled: true`：自动将玩家归入 `vanilla:player`，其余生物先匹配 `neutral-entity-types` 归入 `vanilla:neutral`，再分别归入 `vanilla:hostile` 或 `vanilla:passive`（默认 `vanilla:player` 与 `vanilla:hostile` 双向 `ENEMY`）。
-- `player-self-attitude`：设为 `ALLY` 可让陌生玩家默认互认友军；保持 `NEUTRAL` 则默认中立。
+- `player-self-attitude`：默认模板中以注释形式提供（取消注释后可选 `ALLY`、`NEUTRAL` 或 `ENEMY`）；设为 `ALLY` 可让陌生玩家默认互认友军，保持 `NEUTRAL` 则默认中立。
 - `ownership.max-depth`（范围 `1`–`256`，默认 `16`）与 `persistence.debounce-ms`（范围 `0`–`5000`，默认 `300` 毫秒）**仅在开服时读取，修改后需重启**。原版分类、阵营与外交配置支持执行 `/lineage reload` 异步重载（等待最终完成消息，校验失败时旧配置继续生效），排查配置与存储状态可用 `/lineage lint`。
 
 ## 配置阵营、外交关系与固定绑定（`factions.yml`）

@@ -119,19 +119,49 @@ grants:
 
 统计缺失的场次只保留证据供核查，重启无法补回丢失的统计，人工确认投递步骤也不会授予资格。多服共用数据库时，请在 `plugins/Tenon/data.yml` 为各子服设置唯一且稳定的 `server-id`，切勿在仍有待核对订单时切换到空数据库。
 
-## 运行预算与可信扩展（`config.yml`）
+## 运行配置与分服开关（`config.yml`） {#运行配置与分服开关}
 
-`plugins/Fortune/config.yml` 为**可选配置**，插件不会自动生成该文件；需要调整宿主容量参数时手动创建，修改后**重启服务器**生效（配置目录内的奖池与规则可用 `/fortune reload` 热重载）：
+首次启动会自动生成带中文注释的 `plugins/Fortune/config.yml`（含 `features` 15 项开关、运行预算与 `extensions.enabled: false`；手写配置保持原样，保留首行 `# Tenon runtime` 标记的简单配置升级时仅补缺项；`/fortune validate` 与 `/fortune reload` 不会写入或改写该文件）。
+
+### 分服功能开关（`features`，支持热重载）
+
+`features` 下允许 15 个严格布尔键（省略时默认 `true`，未知键或非布尔值会校验失败）。与宿主预算不同，**修改 `features` 可直接经 `/fortune validate` 与 `/fortune reload` 热重载生效**（注意进行中的事件统计/结算仍会阻止重载，未确认的原版附加掉落可能在重载时取消），用 `/fortune features [功能]`（权限 `fortune.features`）核对准入状态，`/fortune sources` 亦会显示被开关关闭的来源原因（如 `features.mob=false`）：
+
+```yaml
+features:
+  catalog: true       # /fortune list|preview|open、fortune.draws 目录与 fortune.page 页面
+  history: true       # 玩家查询抽取历史（管理 inspect/resume/resolve 始终保留）
+  receipt: true       # 玩家查询单笔回执
+  settlement: true    # 玩家查询事件结算明细
+  counters: true      # 玩家查询保底计数
+  choices: true       # /fortune choices、fortune.choices 目录与图形页选项点击
+  choose: true        # /fortune choose 提交既有待选奖励（独立于 choices 与 new-orders）
+  new-orders: true    # 新订单总闸：连带控制 draw、api-submit、habitat、带 draw 的原版掉落与启动预热
+  draw: true          # 玩家手动 /fortune draw（受 new-orders 连带控制；关闭 catalog 不会禁止 draw）
+  api-submit: true    # 外部插件提交新订单（关闭时返回 BUSY，受 new-orders 连带控制）
+  habitat: true       # 订阅 Habitat 事件结算（受 new-orders 连带控制；关闭前请先结清活跃场次）
+  mob: true           # 生物掉落规则（同步 pool/replace/suppress 仅看本项；带 draw 另需 new-orders）
+  block: true         # 方块掉落规则（规则同上）
+  loot: true          # 战利品箱规则（规则同上）
+  fishing: true       # 钓鱼掉落规则（规则同上）
+```
+
+- **不撤回既有权益**：关闭 `new-orders` 不会撤销已受理的订单、已有待选奖励或历史回执，原服继续执行订单恢复，管理员仍可执行 `inspect` / `resume` / `resolve`。
+- **静默关闭监听但保持全量校验**：关闭 `mob`/`block`/`loot`/`fishing` 时会跳过对应掉落来源并保持原版掉落，但 `/fortune validate` 依然全量校验所有池、奖品、来源、费用与资格。
+
+### 运行预算与可信扩展（修改需重启）
+
+以下宿主容量与扩展项修改后须**重启服务器**生效：
 
 | 配置项 | 默认值 | 说明 |
 | --- | ---: | --- |
-| `max-in-flight` / `per-source` / `per-player` | `256` / `128` / `8` | 全局并发、单来源并发与单玩家同时进行中的抽取上限 |
-| `queue-capacity` | `1024` | 待执行抽取队列容量上限 |
-| `callbacks-per-tick` / `budget-micros` | `24` / `750` | 每 tick 回调上限与主线程软预算（微秒） |
-| `ui-effects-per-tick` | `4` | 每 tick 触发的界面与特效表现上限 |
-| `recover-interval-ticks` / `recover-limit` | `200` / `32` | 恢复任务轮询间隔（刻）与单批恢复订单/分配上限 |
+| `max-in-flight` / `per-source` / `per-player` | `256` / `128` / `8` | 全局并发、单来源并发与单玩家同时进行中的抽取上限（`1..1024`） |
+| `queue-capacity` | `1024` | 待执行抽取队列容量上限（`1..8192`） |
+| `callbacks-per-tick` / `budget-micros` | `24` / `750` | 每 tick 回调上限（`1..32`）与主线程软预算（`1..50000` 微秒） |
+| `ui-effects-per-tick` | `4` | 每 tick 触发的界面与特效表现上限（设为 `0` 关闭抽取视觉表现，订单照常处理） |
+| `recover-interval-ticks` / `recover-limit` | `200` / `32` | 恢复任务轮询间隔（`1..72000` 刻）与单批恢复订单/分配上限（`1..256`） |
 | `max-expansion` | `4096` | 单次计算最大展开条目数（包含未选中的选项） |
-| `vanilla-max-work` / `vanilla-max-stacks` / `vanilla-max-pending` | `64` / `16` / `128` | 原版掉落改写的每 tick 工作量、单次堆叠数与待落地队列上限 |
+| `vanilla-max-work` / `vanilla-max-stacks` / `vanilla-max-pending` | `64` / `16` / `128` | 原版掉落改写的每 tick 工作量（`1..1024`）、单次堆叠数（`1..128`）与待落地队列上限（`1..4096`） |
 | `extensions.enabled` | `false` | 是否启用 `extensions/` 下的本地扩展（需完整 JDK 25，仅限审查过源码的可信服主使用） |
 
 排查队列积压或发放耗时时，可执行 `/fortune stats` 查看队列长度 `queue`、最早等待时长 `oldestMs` 与回调耗时 `callbackUs`；若需细分各阶段耗时，可在启动参数 `-jar` 前临时加入 `-Dfortune.timings=true` 并重启排查，完成后移除。完整指令与权限见 [指令与权限大全](/guide/commands#fortune)。

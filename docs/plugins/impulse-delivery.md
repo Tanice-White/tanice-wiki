@@ -85,7 +85,7 @@ path: { type: ARC_RETURN, smooth: true, planes: [0, 30], bends: [1, 2, 3] }
 
 **发射后换装备会改变伤害吗？** 发射时会记录技能与结算可能用到的攻击者属性，包括暴击和穿透。同一次齐射共用出手值，目标属性和保护规则在命中时复核。存在可以改写伤害包的预事件监听器，或扩展读取范围未知时，保留完整快照。
 
-修改伤害规则前建议等已发射的攻击结束。若新规则需要旧快照中没有的属性，这一击会被拒绝。
+修改伤害规则前建议等已发射的攻击结束。若新规则需要旧快照中没有的属性，这一击会被拒绝。在 `visual-only` 或关闭 `targeting.collision` 的纯表现模式下，投射物按无碰撞开阔空间预览飞行（不模拟追踪/弹跳、不触发拾取奖励，`ARC_RETURN` 及折返直接回到发射点）；关闭 `presentation.trajectories` 仅隐藏弹道轨迹渲染，不改变命中判定。
 
 ### 4. 预警法阵与持续区域（`impulse:zone`）
 
@@ -118,7 +118,7 @@ delivery:
 
 ### 5. 引导锁链（`impulse:tether`）
 
-在自己和目标之间拉出一条持续生效的连接线，适合灵魂吸取、闪电链和牵引类技能：
+在自己和目标之间拉出一条持续生效的连接线，适合灵魂吸取、闪电链和牵引类技能（纯表现模式下，射线与连线按 `presentation.block-clipping` 决定是否按方块遮挡截断，连线指向固定落点且区域仅展示预警进度、不触发脉冲）：
 
 ```yaml
 delivery:
@@ -135,7 +135,7 @@ delivery:
 
 ## 战斗对象的二次控制（`object:`） {#战斗对象的二次控制}
 
-普通弹道投射物在 `flight.object` 中声明组，区域和连线在 `delivery.object`（或 `attack.object`）中声明组。同世界、同施法者、同组名的对象可跨技能操控，且技能自然结束不会清走尚未到期的对象：
+普通弹道投射物在 `flight.object` 中声明组，区域和连线在 `delivery.object`（或 `attack.object`）中声明组（创建与二次控制需同时开启 `execution.targeting.search` 与 `collision`，`guard` 另需 `execution.summons: true`）。同世界、同施法者、同组名的对象可跨技能操控，且技能自然结束不会清走尚未到期的对象：
 
 ```yaml
 orb:
@@ -192,7 +192,7 @@ contact:
   cooldown: INDEPENDENT
 ```
 
-- 仅需接触触发 Buff 或规则、不造成伤害或击杀时，在 `impact:` 中写 `operation: contact` 并省略 `formula` 与 `tags`。
+- 仅需接触触发 Buff 或规则、不造成伤害或击杀时，在 `impact:` 中写 `operation: contact` 并省略 `formula` 与 `tags`（若在 `impulse.yml` 中保持接触开启但设置 `execution.settlement.damage: false`，普通命中同样以纯接触方式运行）。
 - `contact.cooldown` 可选 `INDEPENDENT`（使用技能独立命中冷却）或 `VANILLA`（服从原版受伤冷却）。
 
 ## 一招里组合多段攻击（`deliveries:`）

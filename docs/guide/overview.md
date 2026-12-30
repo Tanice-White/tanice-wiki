@@ -46,63 +46,65 @@ next:
 
 ## 配置文件都在哪？
 
-首次空安装启动时，各插件仅自动创建数据目录与必需内容子目录，**不生成默认 `config.yml` 或示例玩法配置**（按需手动新建对应文件，缺省时采用内存默认值；各内容目录均递归读取 `.yml` / `.yaml`）：
+首次空安装启动时，各插件会自动创建数据目录与内容空目录，并通过 Tenon 统一生成带中文注释的运行配置文件（仅含功能开关与通用运行预算；**不生成示例玩法配置、存档连接文件 `Tenon/data.yml`、`Custody/storage.properties` 或外部预设**）。手写配置保持原样；保留首行 `# Tenon runtime` 标记与简单 2 空格键值结构的模板在升级时仅补缺项、不改旧值；`lint` / `validate` / `reload` 均为只读，不生成也不改写配置。各内容目录均递归读取 `.yml` / `.yaml`：
 
 ```text
 plugins/
 ├── Tenon/
-│   ├── config.yml                 # 可选：并发 I/O 线程与主线程回调参数
-│   ├── data.yml                   # 持久化必需：单服或群组存档连接配置（省略时数据服务为 UNCONFIGURED）
+│   ├── config.yml                 # 首次启动生成：并发 I/O 线程与主线程回调参数
+│   ├── data.yml                   # 持久化必需（不自动生成）：单服或群组存档连接配置（省略时为 UNCONFIGURED）
 │   └── conditions/*.yml           # 全生态复用的共享命名条件
 ├── MythAttr/
-│   ├── config.yml                 # 可选：实体排除、health_bar.resource、HUD 同步与存档项
-│   ├── vanilla.yml                # 可选：原版药水/装备/附魔属性映射与药水拦截转译
+│   ├── config.yml                 # 首次启动生成：execution 按服开关、storage、health_bar.resource 与 HUD 集成
+│   ├── vanilla.yml                # 可选（按需创建）：原版药水/装备/附魔属性映射与药水拦截转译
 │   ├── stats/*.yml                # 递归目录：自定义属性、派生公式、资源与动态流（拒绝旧根目录 stats.yml）
 │   └── buffs/*.yml                # 递归目录：自定义 Buff（顶层直接写 Buff ID，拒绝旧根目录 buffs.yml 与 buffs: 包裹）
 ├── Charter/
-│   ├── config.yml                 # 可选：展示入口、自然采集与持久化参数
+│   ├── config.yml                 # 首次启动生成：execution 档案模式/进度开关、persistence、display 与 harvest
 │   └── achievements/*.yml         # 自定义成就、条件进度与派生的游戏资格
 ├── Lineage/
-│   ├── config.yml                 # 可选：归属深度、原版默认分类与落盘防抖
-│   └── factions.yml               # 可选：阵营定义、外交关系与固定成员绑定
+│   ├── config.yml                 # 首次启动生成：归属深度、原版默认分类与落盘防抖
+│   └── factions.yml               # 可选（按需创建）：阵营定义、外交关系与固定成员绑定
 ├── Impulse/
-│   ├── impulse.yml                # 可选：全局策略、脱战超时、控场拦截与额外快捷键
-│   ├── damage.yml                 # 可选：自定义伤害规则、防御窗口、战斗附魔与区域保护（省略时走 impulse:raw）
+│   ├── impulse.yml                # 首次启动生成：execution 预设/分项开关、policy 预算与 statistics
+│   ├── damage.yml                 # 可选（按需创建）：自定义伤害规则、防御窗口、战斗附魔与区域保护（省略时走 impulse:raw）
 │   ├── skills/*.yml               # 主动技能、动作分支与防御窗口绑定
 │   ├── attacks/*.yml              # 可复用的空间攻击与可拦截对象模板
 │   ├── rules/*.yml                # 全局战斗触发规则与动作控制
 │   ├── behaviors/*.yml            # 时间轴与生物持续决策状态机
 │   └── extensions/*.yml           # 可复用的效果片段
 ├── Crucible/
+│   ├── config.yml                 # 首次启动生成：features 13 项物品/装备/编辑/发放运行开关
 │   ├── items/*.yml                # 武器、护甲、消耗品、计数器、模板继承与多形态
 │   ├── qualities/*.yml            # 可生成品质档位与词条数量
 │   ├── affixes/*.yml              # 随机词条、数值范围与互斥组
 │   └── sets/*.yml                 # 套装档位与按物品形态切换的效果组
 ├── CraftRite/
-│   ├── config.yml                 # 可选：宿主预算与 Parcel 溢出开关
+│   ├── config.yml                 # 首次启动生成：features 工坊/仪式/预览开关、parcel-overflow 与 budgets
 │   ├── structures/*.yml           # 多方块与实体祭坛蓝图
 │   ├── stations/*.yml             # 普通与超大滚动矩阵工坊排版
 │   └── recipes/*.yml              # 仪式、工坊批量合成、原件改造与原版工作站配方
 ├── Fortune/
-│   ├── config.yml                 # 可选：并发队列、每 tick 预算与原版掉落限额
+│   ├── config.yml                 # 首次启动生成：features 15 项开关、并发/掉落预算与 extensions
 │   ├── rewards/*.yml              # 奖品定义（原版、Crucible 或货币）
 │   ├── pools/*.yml                # 加权、独立概率与全取奖池
 │   ├── draws/*.yml                # 手动抽取入口、费用、保底计数与界面绑定
 │   ├── distributions/*.yml        # 事件战利品分配规则与个人选项池
 │   └── sources/*.yml              # 原版掉落改写与 Habitat 事件结算接入
 ├── Mastery/
-│   ├── config.yml                 # 可选：存储参数、预算、菜单与低价值消耗开关
+│   ├── config.yml                 # 首次启动生成：execution 档案模式/能力开关、存储预算、菜单与低价值消耗开关
 │   ├── definitions/*.yml          # 熟练度、天赋节点与永久强化
 │   └── extensions/                # 可信扩展
 ├── Custody/
 │   ├── slots/*.yml                # 保管槽、装备槽组、上限与死亡保留规则
-│   ├── storage.properties         # 可选：选择独立仓库（tenon）或原版玩家存档（player-data）
-│   ├── ui.properties              # 可选：每页格数、固定展示槽位与免命令入口方块
-│   └── host.properties            # 可选：并发队列与每 tick 操作配额
+│   ├── features.properties        # 首次启动生成：保管读写、装备投影与无租约只读会话开关
+│   ├── storage.properties         # 持久化按需手动创建（不自动生成）：选择独立仓库（tenon）或原版玩家存档（player-data）
+│   ├── ui.properties              # 首次启动生成：每页格数、固定展示槽位与免命令入口方块
+│   └── host.properties            # 首次启动生成：并发队列与每 tick 操作配额
 ├── Parcel/
-│   └── config.yml                 # 可选：满包保留/掉落策略、容量上限、预算与收件箱界面配置
+│   └── config.yml                 # 首次启动生成：features 投递/领取/收件/计数开关、满包策略、预算与收件箱配置
 ├── Habitat/
-│   ├── config.yml                 # 可选：运行容量、表现预算与请求有效期
+│   ├── config.yml                 # 首次启动生成：features 11 项按服开关与运行/刷怪预算
 │   ├── sites/*.yml                # 地点选择器与激活范围
 │   ├── actors/*.yml               # 生物实体与多插件能力装配
 │   ├── populations/*.yml          # 主动种群与自然刷怪变体规则
@@ -114,7 +116,8 @@ plugins/
 │   ├── views/*.yml                # 按事件阶段与受众触发的 3D 特效、局部雾与 HUD
 │   └── environments/*.yml         # 局部雾效范围、颜色与优先级配置
 ├── Strata/
-│   ├── config.yml                 # 可选：命名空间、外部数据包引用与 habitat-spawns 开关
+│   ├── activation.properties      # 首次启动生成：开服激活策略（默认 mode=auto）
+│   ├── config.yml                 # 可选（按需创建）：命名空间、外部数据包引用与 habitat-spawns 开关
 │   ├── dimensions/*.yml           # 独立维度或自定义主世界入口
 │   ├── terrain/*.yml              # 地形起伏、山脊、密度场、样条与柏林蠕虫参数
 │   ├── biomes/*.yml               # 群系气候、色彩与地表特征
@@ -124,30 +127,30 @@ plugins/
 │   ├── templates/*.nbt            # 结构模板与连接点配置
 │   └── borders/*.yml              # 分维度世界边界配置
 ├── Visor/
-│   ├── config.yml                 # 可选：客户端准入、导航入口、限流与自动挂载 HUD
-│   ├── hud.yml                    # 可选：配置式 HUD 面板
+│   ├── config.yml                 # 首次启动生成：客户端准入、限流、背包拦截与自动挂载 HUD
+│   ├── hud.yml                    # 可选（按需创建）：配置式 HUD 面板
 │   └── styles/manifest.json       # 从 Studio 导出的 2D 皮肤清单
 └── Parallax/
-    ├── config.yml                 # 特效可见距离、同屏上限与公开预热配置
-    ├── placements.yml             # 场景常驻 3D 特效摆放
+    ├── config.yml                 # 首次启动生成：传输预算、公开预热名单（默认空）与同屏上限配额
+    ├── placements.yml             # 可选（按需创建）：场景常驻 3D 特效摆放
     └── effects/*.paxe             # 从 Studio 导出的 3D 特效文件（按需下发，可配置公开预热）
 ```
 
 ## 改完配置怎么生效？不生效怎么查？
 
-绝大多数业务配置都支持先执行 `lint` / `validate` 检查，再通过对应插件的 `reload` 重载生效（完整指令见 [指令与权限大全](/guide/commands)）。
+绝大多数业务内容配置都支持先执行 `lint` / `validate` 检查，再通过对应插件的 `reload` 重载生效（完整指令见 [指令与权限大全](/guide/commands)）。各插件启用分服能力开关后，可用对应插件的 `/<插件名> features` 核对当前实际生效的开关状态。
 
 ::: warning 以下配置改动后必须重启服务器
 1. `Tenon/data.yml` 存档连接切换、`Tenon/config.yml` 并发参数与 `Tenon/conditions/` 命名条件变更。
-2. `MythAttr/config.yml` 中的 `storage` 存档策略变动、`Charter/config.yml` 中的 `persistence` 参数变动。
-3. `CraftRite` 中的原版工作台 / 熔炉 / 切石机 / 锻造台配方及其关联的 Crucible 模板或原版物品标签成员变动。
-4. `Strata` 的世界数据包与 `Habitat/spawn-tables/` 静态物种表变动。
-5. `Fortune/config.yml`、`Parcel/config.yml`、`Visor/config.yml` 与 `Habitat/config.yml` 中的宿主预算或启动期选项变动。
-6. `Mastery/config.yml` 的存储参数与 `Custody/storage.properties` 存储模式变动。
+2. `MythAttr/config.yml` 中的 `execution` 开关与 `storage.enabled` 变动；`Charter/config.yml` 中的 `execution` 与 `persistence` 变动；`Lineage/config.yml` 中的 `ownership` 与 `persistence` 变动。
+3. `Impulse/impulse.yml` 中的 `execution` 变动；`Crucible/config.yml` 中的 `features` 变动；`CraftRite/config.yml` 中的 `features` 变动与原版工作台 / 熔炉 / 切石机 / 锻造台配方及其关联模板或标签变动。
+4. `Mastery/config.yml` 中的 `execution.profile` 与存储参数变动（其余 `execution` 子项支持 `/mastery reload`）；`Custody/features.properties` 与 `Custody/storage.properties` 变动；`Parcel/config.yml` 全部运行配置变动。
+5. `Fortune/config.yml` 中的宿主预算变动（`Fortune` 的 `features` 支持 `/fortune validate` 后 `/fortune reload`）；`Habitat/config.yml` 中的 `features` 变动（预算与内容目录支持 `/habitat reload`）。
+6. `Strata/activation.properties`、世界数据包与 `Habitat/spawn-tables/` 静态物种表变动；`Visor/config.yml` 变动。
 :::
 
 如果配好的装备、技能或事件没起作用，按这三步排查最快：
 
-1. 先运行对应插件的 `lint`（Habitat、Fortune、Strata 用 `validate`），确认没有 YAML 缩进错误、未知字段或重复 ID。
-2. 核对跨插件引用的 ID 是否完全一致（例如武器 `stats:` 里写的 `attack` 必须先在 `plugins/MythAttr/stats/` 定义；安装 Impulse 时需在 `MythAttr/config.yml` 将生命资源绑定至 `health_bar.resource`）。
+1. 先运行对应插件的 `lint`（Habitat、Fortune、Strata 用 `validate`），确认没有 YAML 缩进错误、未知字段或重复 ID，并用对应插件的 `/<插件> features` 核对目标能力是否在本服开启。
+2. 核对跨插件引用的 ID 是否完全一致（例如武器 `stats:` 里写的 `attack` 必须先在 `plugins/MythAttr/stats/` 定义；Impulse 启用完整战斗或 `targeting.search` / `settlement.damage` / `movement.external` 时，需在 `MythAttr/config.yml` 将生命资源绑定至 `health_bar.resource`；纯表现模式 `preset: visual-only` 除外）。
 3. 用对应插件的 `explain` / `inspect` / `status` 命令排查精确权限节点（普通权限走 Bukkit，成就 `ach:` 和资格 `cap:` 走 Charter）以及是否被控场标签或区域保护拦截。

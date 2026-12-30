@@ -14,7 +14,7 @@ Parallax 负责在 Minecraft 3D 世界中播放程序化刀光、粒子、3D 网
 
 ## 三步把作品放进服务器
 
-首次启动仅创建 `plugins/Parallax/` 及其子目录 `effects/` 和 `world-placements/`，不会自动写入 `config.yml`、`placements.yml` 或示例文件；空目录可直接启动。
+首次启动会自动创建 `plugins/Parallax/`、子目录 `effects/` 与 `world-placements/`，以及带中文注释的 `plugins/Parallax/config.yml`（含默认传输/同屏预算及空的 `transfer.prewarm: []`），**不会自动写入 `placements.yml`、示例 `.paxe` 或服务器凭据**；空目录可直接启动。
 
 1. 在离线桌面软件 [Parallax Studio](/plugins/parallax-studio) 中制作并导出 `.paxe` 作品（单个文件最大 `32 MiB`）与配套资源包。
 2. 把导出的 `.paxe` 文件放进服务端 `plugins/Parallax/effects/`，执行 `/px reload` 后用 `/px effect list` 和 `/px lint` 核对加载状态。
@@ -24,7 +24,7 @@ Parallax 负责在 Minecraft 3D 世界中播放程序化刀光、粒子、3D 网
 
 ## 公开作品预热
 
-在 `plugins/Parallax/config.yml` 中配置常用战斗作品，执行 `/px reload`。例如 `Slash.paxe` 和 `Hit.paxe` 可这样配置。
+编辑 `plugins/Parallax/config.yml` 中已有的 `transfer` 字段（避免重复书写 `transfer` 块），配置常用公开战斗作品后先执行 `/px lint` 检查，再执行 `/px reload` 生效。例如 `Slash.paxe` 和 `Hit.paxe` 可这样配置：
 
 ```yaml
 transfer:
@@ -119,7 +119,7 @@ placements:
 
 ## 同屏上限与配额（`config.yml`）
 
-`plugins/Parallax/config.yml` 可省略，缺失时使用下表的内存默认值；`config.yml` 与 `placements.yml` 各限 256 KiB（UTF-8）。修改后建议先运行 `/px lint` 检查磁盘文件，再执行 `/px reload` 生效（首次启动配置错误会阻止插件启用或就绪，运行期重载失败则保留旧配置继续生效）：
+`plugins/Parallax/config.yml` 会在插件启用时按默认配额自动生成（手写文件即使有错也绝不覆盖；保留首行 `# Tenon runtime` 标记的简单配置升级时仅补缺项）。`/px lint`、`/px reload` 与播放路径均保持只读，不会新建或改写 `config.yml`；运行期省略某项或在运行时删掉文件后重载，均回退使用下表的内存默认值。`config.yml` 与 `placements.yml` 各限 256 KiB（UTF-8）。修改后建议先运行 `/px lint` 检查磁盘文件，再执行 `/px reload` 生效（首次启动配置错误会阻止插件启用或就绪，运行期重载失败则保留旧配置继续生效）：
 
 | 配置项 | 默认值 | 可选范围与说明 |
 | --- | ---: | --- |

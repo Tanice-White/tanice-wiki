@@ -35,7 +35,8 @@ battle_focus:
 
 - `modifiers`：支持 `FLAT`、`INC`、`MORE`、`FINAL_FLAT` 四档加成；百分比 `+10%` 填 `0.10`，`scale_by_stacks: true` 表示效果随当前层数倍增。
 - `granted_entity_tags`：Buff 生效期间给目标贴上的标签，可直接配合 [Impulse](/plugins/impulse) 控场拦截（如 `unstoppable` 霸体、`stunned` 眩晕）或在条件中用 `self.tag.<标签>` 判断。
-- `persistent`：是否随玩家存档保存（临时战斗 Buff 保持 `false`；设为 `true` 时须在 `config.yml` 中开启 `storage.enabled: true` 才会跨重启保留）。
+- `persistent`：是否随玩家存档保存（临时战斗 Buff 保持 `false`；设为 `true` 时须在 `config.yml` 中开启 `storage.enabled: true` 才会跨重启保留，多服推进持久 `ONLINE_TIME` Buff 须在对应子服同步开启匹配存储）。
+- **分服开关约束**：`config.yml` 的 `execution.buff-applications: false` 会阻止新施加、增层/延时与暂停计时（仍保留读档恢复、减层/减时、移除/驱散与到期；`vanilla.yml` 含 `TRANSLATE` 规则且 `potion-rules: true` 时不可关闭）；`execution.buff-modifiers: false` 跳过属性修饰器挂载但保留标签与层数；`execution.buff-periodic: false` 停止 `period_ticks` 周期触发。
 - **快速测试**：重载后执行 `/mythattr buff apply @s battle_focus 3 600`（临时给 600 tick 方便观察），再配合 `/mythattr buff list @s` 与 `/mythattr stat explain @s attack` 核对加成。按来源精确撤销可用 `/mythattr buff withdraw @s <buff> <source>`（来源 UUID 从 `buff list` 查看，无来源贡献填 `none`），按 Buff 自身标签批量驱散可用 `/mythattr buff dispel @s <tag>`（自动匹配子标签，如 `curse` 会一并驱散 `curse.frost`）。
 
 ## 常用进阶字段速查

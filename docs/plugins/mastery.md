@@ -12,7 +12,7 @@ next:
 
 让玩家挖矿提升攻击力，达到 2 级后再选择偏向生存还是输出。经验和选择跟随玩家，更换装备不会重置进度。
 
-使用 Java 25 和 Paper 26.1.2 或 26.2，安装 [Tenon](/plugins/tenon)、支持永久资源贡献事务的 [MythAttr](/plugins/mythattr) 和 Mastery。首次启动仅自动创建空的 `plugins/Mastery/definitions/` 与 `extensions/` 目录，**不会写入默认 `config.yml` 或示例定义**，状态中显示 `skills=0` 属于正常情况（仅在自定义菜单、低价值消耗开关或存储预算时才新建 `config.yml`）。下例按方块破坏记录经验，需安装支持原版行为订阅的 [Charter](/plugins/charter)；若只使用原版合成（`vanilla:craft_item`）或游泳（`vanilla:swim_cm`），无需额外安装 Charter。
+使用 Java 25 和 Paper 26.1.2 或 26.2，安装 [Tenon](/plugins/tenon)、支持永久资源贡献事务的 [MythAttr](/plugins/mythattr) 和 Mastery。首次启动会自动创建空的 `plugins/Mastery/definitions/`、`extensions/` 目录，以及带中文注释的 `plugins/Mastery/config.yml`（**不会写入任何示例定义或扩展**，状态中显示 `skills=0` 属于正常情况；手写配置保持原样，保留首行 `# Tenon runtime` 标记的简单配置升级时仅补缺项，`/mastery reload` 不会写入该文件）。下例按方块破坏记录经验，需安装支持原版行为订阅的 [Charter](/plugins/charter)；若只使用原版合成（`vanilla:craft_item`）或游泳（`vanilla:swim_cm`），无需额外安装 Charter。
 
 ## 配置熟练度与互斥分支
 
@@ -179,7 +179,7 @@ nodes:
 ### 节点条件与首次奖励规则
 
 - **三类节点条件**：`unlock-condition` 仅在新学习或改选入该节点时校验；`operation-condition` 约束学习、改选（同时检查旧节点与新节点）和撤销操作；`condition` 决定节点是否持续生效（不满足时暂停属性，但保留已选状态与点数占用）。节点条件不可引用 `self.mastery.*` 或 `target.*`。
-- **条件查询事实**：其他插件可通过 [Tenon 条件](/plugins/tenon#共享命名条件与原版事实) 读取 `self.mastery.` / `target.mastery.` 下的 `xp.<技能>`、`level.<技能>`、`count.<强化>`、`selected.<节点>`、`active.<节点>` 与 `unlocked.<节点>`。
+- **条件查询事实**：其他插件可通过 [Tenon 条件](/plugins/tenon#共享命名条件与原版事实) 读取 `self.mastery.` / `target.mastery.` 下的 `xp.<技能>`、`level.<技能>`、`count.<强化>`、`selected.<节点>`、`active.<节点>` 与 `unlocked.<节点>`。在 `execution.profile` 为 `read-only` 或 `disabled` 时，全部 `mastery.*` 外部条件返回不可用；关闭 `execution.projection` 时，`active.<节点>` 返回不可用。
 - **首次奖励（`reward` / `reward-key`）**：节点首次生效时可向 [Fortune](/plugins/fortune) 触发一次免费抽取奖励；多个互斥分支可显式填写相同的 `reward-key`，保证只按首次生效分支发放一次，撤销或改选不会重复领取。
 
 ## 消耗物品永久强化
@@ -200,25 +200,46 @@ permanent:
 
 在 [Visor](/plugins/visor) 中选取集合 `mastery.skills` 的 `mining` 行。等级文字读 `level`，累计经验读 `xp`，可用点数与总点数读 `points` / `totalPoints`，进度条读 `progress`（0 到 1）。升级后 `level_up` 为真，持续 40 个服务端 tick。还可在 `config.yml` 中开启 `progress-action-bar: true` 在经验增长时弹出快捷栏提示，或设置 `menu-item` 绑定手持右击空气打开成长页。
 
-## 可选全局配置（`config.yml`）
+## 按服控制与全局运行配置（`config.yml`）
 
-`plugins/Mastery/config.yml` 为**可选文件**，未知键会被直接拒绝。按需自行创建并覆盖以下默认值：
+`plugins/Mastery/config.yml` 会在首次启动时按默认值自动生成，未知键会被直接拒绝。其中 `execution` 节用于按子服角色控制成长档案模式、经验来源、属性投影、选择操作与奖励发放，用 `/mastery features`（权限 `mastery.features.global`）核对当前实际生效状态：
+
+```yaml
+execution:
+  profile: authoritative         # authoritative（默认）| read-only | disabled（修改需重启）
+  sources:
+    default: allow               # allow（默认）| deny
+    allow: []                    # 仅列事件 ID，不可与 deny 重叠
+    deny: []
+  # 以下布尔项在 authoritative 下默认 true；在 read-only / disabled 下自动强制为 false：
+  # projection: true
+  # choose: true
+  # switch: true
+  # revoke: true
+  # rewards: true
+  # set-experience: true
+```
 
 | 配置项 | 默认值 | 生效方式与说明 |
 | --- | --- | --- |
+| `execution.profile` | `authoritative` | **需重启**（`/mastery reload` 会拒绝更改）。`authoritative`：持有写租约正常读写；`read-only`：每次登录只读一次已提交快照（无租约、不建空档、不投影属性、关闭写入/来源/外部条件，仍可 `open`/`book`/`preview`/`show`/`inspect`，跨服变更需重登可见）；`disabled`：不打开存储与成长菜单，仅保留全局 `help`/`features`/`status`/`reload`。 |
+| `execution.sources.default` / `allow` / `deny` | `allow` / `[]` / `[]` | 支持热重载。按事件 ID 筛选允许的经验来源（`allow` 与 `deny` 不可重叠；关闭来源不会清除已有经验；`read-only`/`disabled` 下始终为空）。`/mastery status` 中将配置关闭的来源标为 `disabled`，缺少提供方的标为 `unavailable`。 |
+| `execution.projection` | `true`（仅权威服） | 支持热重载。关闭时卸下并跳过 MythAttr 属性/资源投影（保留已选节点、经验与点数，`/mastery inspect` 投影状态显示 `disabled`）。 |
+| `execution.choose` / `switch` / `revoke` / `set-experience` | `true`（仅权威服） | 支持热重载。分别控制新学、改选、撤销与管理员覆写经验；关闭项自动从命令树和 `/mastery help` 隐藏，图形页提示「本服未开放该操作」。 |
+| `execution.rewards` | `true`（仅权威服） | 支持热重载。关闭时暂停新奖励投递与 `/mastery retry`（权威服仍会记录首次激活待发奖励并结算已受理回执，重新开启后按原单号投递）。 |
 | `workers` / `max-sessions` | `2` / `1024` | 后台写入线程数与最大会话数（**需重启**） |
 | `lease-millis` / `wait-millis` / `flush-millis` | `30000` / `3000` / `2000` | 跨服会话租约、切服等待上限与经验合并写入周期，单位毫秒（**需重启**） |
 | `players-per-tick` / `work-micros` | `32` / `2000` | 每 tick 处理玩家上限与主线程软预算（微秒） |
 | `maintenance-per-tick` / `maintenance-interval` | `64` / `20` | 维护扫描配额与间隔刻数 |
 | `replay-per-turn` / `queue-per-player` / `menu-per-tick` | `8` / `256` / `8` | 奖励重放批数、单玩家事件队列上限与菜单每 tick 刷新配额 |
-| `java-extensions` / `allow-low-value-use` | `false` / `false` | 是否加载 `extensions/` 中的可信扩展、是否开放低价值永久强化物品消耗 |
+| `java-extensions` / `allow-low-value-use` | `false` / `false` | 是否加载 `extensions/` 中的可信扩展、是否开放低价值永久强化物品消耗（权威服始终保留 `/mastery resolve` 用于结案未决记录） |
 | `menu-item` / `menu-page` | `""` / `""` | 手持右击空气打开成长页的物品键、Visor 通用成长页面 ID（留空时仅用原版菜单） |
 | `progress-action-bar` / `tree-nodes` | `false` / `[]` | 经验增长时是否弹出快捷栏提示、向 Studio 公开的树节点 ID 列表 |
 
 ## 诊断与管理
 
-- 执行 `/mastery reload`，等待重载完成。用 `/mastery show [玩家]` 核对经验，核对页面中的 `mining` 行是否同步更新。消耗未确认时执行 `/mastery inspect <玩家>` 核对。
+- 执行 `/mastery reload`，等待重载完成。用 `/mastery features` 核对当前开关，用 `/mastery show [玩家]` 核对经验，核对页面中的 `mining` 行是否同步更新。消耗未确认时执行 `/mastery inspect <玩家>` 核对。
 - 带玩家参数的命令（`show`、`inspect`、`set`、`resolve`、`retry`）支持在线玩家名或仅解析出单名在线玩家的原生选择器（如 `@p`、`@a[name=Alex,limit=1]`），服务端按解析后的实际目标分别校验 `.self` 与 `.others` 权限；控制台必须显式指定目标并使用 `.others` 权限。完整权限表见 [指令与权限大全](/guide/commands#mastery)。
 - `definitions/` 递归读取 YAML。同类 ID 跨文件唯一，校验失败时保留原定义。更改曲线按累计经验重算等级，不会重复发放已领取的节点奖励。
 - 等级、点数或资格不足时节点收益暂停，条件恢复后原选择重新生效。管理员可用 `/mastery set 玩家名 mining 60` 测试 2 级。该命令直接设置总经验，可能触发首次奖励。
-- 普通经验默认每 2 秒合并写入，异常停服可能丢失最近一批。存储参数调整（`workers`、`max-sessions`、`lease-millis`、`wait-millis`、`flush-millis`）需要重启。涉及 [Fortune](/plugins/fortune) 的待审核奖励先核对原单，再用 `/mastery retry <玩家> <奖励键>` 重新排队处理（奖励键默认为节点 ID）。
+- 普通经验默认每 2 秒合并写入，异常停服可能丢失最近一批。`execution.profile` 与存储参数（`workers`、`max-sessions`、`lease-millis`、`wait-millis`、`flush-millis`）调整需要重启；其余 `execution` 子项支持 `/mastery reload`。涉及 [Fortune](/plugins/fortune) 的待审核奖励先核对原单，再用 `/mastery retry <玩家> <奖励键>` 重新排队处理（奖励键默认为节点 ID）。

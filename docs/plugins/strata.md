@@ -20,11 +20,12 @@ Strata 让你直接用 YAML 定义**主世界预设、独立维度、地形起�
 
 ## 配置目录一览（`plugins/Strata/`）
 
-首次空配置启动仅创建 `plugins/Strata/` 及输入目录，**不写入默认 `config.yml`、生成包或示例**，执行 `/strata status` 会显示 `EMPTY`。每个类别均递归扫描 `.yml` 和 `.yaml`，子目录可以自由归类。省略 `config.yml` 时默认命名空间为 `strata`；省略命名空间的资源 ID 默认归属项目命名空间，引用原版资源时写完整 `minecraft:<id>`。
+首次空配置启动会创建 `plugins/Strata/`、输入目录与带中文注释的 `plugins/Strata/activation.properties`（默认 `mode=auto`），**不写入默认 `config.yml`、生成包或示例**，执行 `/strata status` 会显示 `EMPTY`。每个类别均递归扫描 `.yml` 和 `.yaml`，子目录可以自由归类。省略 `config.yml` 时默认命名空间为 `strata`；省略命名空间的资源 ID 默认归属项目命名空间，引用原版资源时写完整 `minecraft:<id>`。
 
-| 目录 | 定义内容 |
+| 目录 / 文件 | 定义内容 |
 | --- | --- |
-| `config.yml` | 项目命名空间、外部数据包引用（`external`）及 `habitat-spawns` 联动开关 |
+| `activation.properties` | 首次启动自动生成：开服激活策略（默认 `mode=auto`），详解见 [预验收、激活与扩展](/plugins/strata-deploy) |
+| `config.yml` | 可选：项目命名空间、外部数据包引用（`external`）及 `habitat-spawns` 联动开关 |
 | `dimensions/` | 独立维度定义；写 `target: overworld` 可接管新建普通主世界 |
 | `terrain/` | 自建地形参数（高度、海平面、尺度、起伏、山脊、悬空层与共享空间信号） |
 | `biomes/` | 群系气候、水/天空/草地颜色与地表特征（不自动继承原版植被或洞穴） |

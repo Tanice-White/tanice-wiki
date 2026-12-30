@@ -20,25 +20,35 @@ Visor 负责客户端 2D HUD、自定义交互界面、**工坊与容器 2D 皮�
 
 ## 客户端准入与全局开关（`config.yml`）
 
-首次启动后，服务端仅创建 `plugins/Visor/` 与 `plugins/Visor/styles/` 目录，不会自动生成 `config.yml`、`hud.yml` 或示例样式包。所有配置文件均按需创建；缺失 `config.yml` 时使用内存默认值。
+首次启动后，服务端会自动创建 `plugins/Visor/`、`plugins/Visor/styles/` 目录以及带中文注释的 `plugins/Visor/config.yml`，**不会自动生成 `hud.yml`、`styles/manifest.json`、导航入口或示例样式包**。已有手写 `config.yml` 保持原样；保留首行 `# Tenon runtime` 标记的简单 2 空格配置在模板升级时仅补缺项；一旦加入了 `navigation.entries` 等列表结构，升级时不再自动修改文件，后续新键按需手动补入。
 
-`plugins/Visor/config.yml` 修改后需重启服务器生效，YAML 语法错误或字段类型、范围不合法会阻止插件启用：
+`plugins/Visor/config.yml` 修改后需重启服务器生效（`/visor reload` 仅重载 `hud.yml` 与 `styles/manifest.json`），YAML 语法错误或字段类型、范围不合法会阻止插件启用：
 
 ```yaml
 enforce-client: false
 handshake-grace-ticks: 60
+debug-whitelist: []
 inventory-intercept-enabled: false
 vanilla-bindings-enabled: false
 auto-mount-hud: []
-debug-whitelist: []
+rate-limits:
+  handshake: { capacity: 10, refill-per-second: 5 }
+  frame-default: { capacity: 120, refill-per-second: 80 }
+  clock-ping: { capacity: 10, refill-per-second: 5 }
+  action-state: { capacity: 60, refill-per-second: 40 }
+  scroll-intent: { capacity: 40, refill-per-second: 30 }
+  ui-event: { capacity: 40, refill-per-second: 30 }
+  style-select: { capacity: 20, refill-per-second: 10 }
+  slot-intent: { capacity: 40, refill-per-second: 30 }
 ```
 
 - `enforce-client`：设为 `false` 时允许原版玩家进服；纯 Mod 整合包服可设为 `true` 强制核验客户端。
 - `handshake-grace-ticks`：客户端握手宽限时间（默认 `60` tick，最小 `1`）。
+- `debug-whitelist`：免受 `enforce-client` 强制校验拦截的玩家 UUID 或玩家名列表（默认空列表）。
 - `inventory-intercept-enabled`：默认 `false`，是否接管原版背包界面。
 - `vanilla-bindings-enabled`：默认 `false`，开启后向 HUD 与界面提供原版坐标等内置绑定。
 - `auto-mount-hud`：玩家进服连接成功后自动挂载的 HUD 面板 ID 列表（默认空列表）。
-- `rate-limits`（可选）：按需配置客户端请求限流时，`capacity` 须 `>= 1`、`refill-per-second` 须 `>= 0.1`，超出范围会在启动校验阶段拦截。
+- `rate-limits`：8 个客户端请求通道的令牌桶限流（均已预填默认值），每项须满足 `capacity >= 1`、`refill-per-second >= 0.1`，超出范围会在启动校验阶段拦截。
 
 ## 先做一个能用的入口 {#commands}
 

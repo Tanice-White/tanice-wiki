@@ -10,7 +10,7 @@ next:
 
 # 召唤与剑阵
 
-想做类似泰拉棱镜、背后悬浮飞剑或自动护卫浮游炮的玩法，在技能里配一段 `summon:` 就能实现。召唤出来的飞剑会自动按队形跟着玩家，发现敌人后自动俯冲出击，并且会参考 [Lineage 阵营关系](/plugins/lineage) 自动跳过队友。
+想做类似泰拉棱镜、背后悬浮飞剑或自动护卫浮游炮的玩法，在技能里配一段 `summon:` 就能实现。召唤出来的飞剑会自动按队形跟着玩家，发现敌人后自动俯冲出击，并且会参考 [Lineage 阵营关系](/plugins/lineage) 自动跳过队友。召唤功能受 `impulse.yml` 的 `execution.summons`（须以 `targeting.collision: true` 为前提）控制；关闭后施放召唤技能仅在 `presentation.effects: true` 时播放一次待机特效预览，不创建实际召唤物、AI 或命中。
 
 <WikiShot name="swords" caption="飞剑展开时的实机画面。长剑沿背后扇形排开，剑尖朝外。下方从三把飞剑开始配置。" />
 
@@ -152,7 +152,7 @@ summon:
 - `stagger` / `stagger-order`：相邻出发名次间隔的 tick 数（按攻击间隔取模保持均匀分布），次序可选 `index`、`nearest`、`random` 或 `center_out`。
 - `interval` / `windup` / `burst`：每轮攻击间隔、出击前蓄势时间和单轮连击配置（`burst.count` 1–16，连击间隔 `burst.interval` 须容纳最长招式耗时）。
 - `on-loss`：攻击途中目标失效时选 `CANCEL`（立即中断）或 `COAST`（沿原轨迹走完，接触仍复核关系与保护）。
-- **威胁与反击判定（`targeting`）**：内置优先级 `priority` 可选 `FOCUS`（默认，优先主人集火）、`THREAT`（仅查候选对主人的主动敌意，主人对候选的敌意不会反向计入）、`RETALIATE`（优先近期对主人造成有效生命或护盾损失的攻击者，默认 `memory-ticks: 60`）与 `NEAREST`。开启 `retaliate-on-neutral: true` 后允许对向主人产生有效威胁的中立生物反击，停战与友方保护仍严格生效；也可用 `filter`、`score`、`allocation` 与 `max-per-target` 自定义目标打分与分散锁定。
+- **威胁与反击判定（`targeting`）**：内置优先级 `priority` 可选 `FOCUS`（默认，优先主人集火）、`THREAT`（仅查候选对主人的主动敌意，主人对候选的敌意不会反向计入）、`RETALIATE`（优先近期对主人造成有效生命或护盾损失的攻击者，默认 `memory-ticks: 60`）与 `NEAREST`。开启 `retaliate-on-neutral: true` 后允许对向主人产生有效威胁的中立生物反击，停战与友方保护仍严格生效；`THREAT`、`RETALIATE` 与 `retaliate-on-neutral` 均需开启 `execution.threat`（以 `targeting.search: true` 为前提）。也可用 `filter`、`score`、`allocation` 与 `max-per-target` 自定义目标打分与分散锁定。
 - **按条件选招（`controller`）**：支持 `type: distance` 简写或 `type: rules` 规则链（可读取 `distance`、`launches`、`threat`、`recent`、`target_health_ratio`、`target_buff`、`owner_resource`），省略则按 `attacks` 列表轮转。
 
 ## 常见召唤轨迹（`step.path:`）
